@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.12)
 option(TCMPLX_ACCESS_P_BUILD_TESTS "build some tests" ON)
 
 if (TCMPLX_ACCESS_P_BUILD_TESTS)
