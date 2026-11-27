@@ -1,21 +1,20 @@
 
 #include "testfont.hpp"
 #include "text-complex-plus/access/bdict.hpp"
-#include "munit-plus/munit.hpp"
+#include "reedkiln/reedkiln.h"
+#include <array>
 #include <memory>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
+namespace tca = text_complex::access;
 
-static MunitPlusResult test_bdict_crc
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_bdict_transform_isolate
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_bdict_transform_ferment
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_bdict_transform_affix
-    (const MunitPlusParameter params[], void* data);
+static int test_bdict_crc(void* data);
+static int test_bdict_transform_isolate(void *data);
+static int test_bdict_transform_ferment(void* data);
+static int test_bdict_transform_affix(void* data);
+static int test_bdict_word_equal(void* data);
 
 /**
  * @brief Resumable CRC32 calculator.
@@ -55,25 +54,18 @@ void test_bdict_FermentAll(unsigned char* word, int word_len);
 static
 text_complex::access::bdict_word test_bdict_format
   (char const* format, text_complex::access::bdict_word const& word);
+static void rand_bdict_word(text_complex::access::bdict_word &a_word);
 
 
-static MunitPlusTest tests_bdict[] = {
-  {(char*)"crc", test_bdict_crc,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_SINGLE_ITERATION,
-      nullptr},
-  {(char*)"transform/isolate", test_bdict_transform_isolate,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE, nullptr},
-  {(char*)"transform/ferment", test_bdict_transform_ferment,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE, nullptr},
-  {(char*)"transform/affix", test_bdict_transform_affix,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE, nullptr},
-  {nullptr, nullptr, nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,nullptr}
+static reedkiln_entry const tests_bdict[] = {
+  {"access/bdict/crc", test_bdict_crc },
+  {"access/bdict/transform/isolate", test_bdict_transform_isolate },
+  {"access/bdict/transform/ferment", test_bdict_transform_ferment },
+  {"access/bdict/transform/affix", test_bdict_transform_affix },
+  {"access/bdict/word/equal", test_bdict_word_equal },
+  {nullptr}
 };
 
-static MunitPlusSuite const suite_bdict = {
-  (char*)"access/bdict/", tests_bdict, nullptr,
-      1, MUNIT_PLUS_SUITE_OPTION_NONE
-};
 
 
 
@@ -221,8 +213,7 @@ text_complex::access::bdict_word test_bdict_format
 }
 
 
-MunitPlusResult test_bdict_crc
-  (const MunitPlusParameter params[], void* data)
+int test_bdict_crc(void* data)
 {
   unsigned int const max_wordlen = 25;
   unsigned int j;
@@ -234,60 +225,63 @@ MunitPlusResult test_bdict_crc
     for (i = 0; i < wordcount; ++i) {
       text_complex::access::bdict_word const text =
         text_complex::access::bdict_get_word(j,i);
-      munit_plus_assert_size(text.size(), >, 0u);
+      reedkiln_assert(text.size() > 0u);
       crc = test_bdict_CRC32_resume(&text[0], text.size(), crc);
     }
   }
-  munit_plus_assert_ulong(crc, ==, 0x5136cb04);
-  return MUNIT_PLUS_OK;
+  reedkiln_assert(crc == 0x5136cb04);
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_bdict_transform_isolate
-  (const MunitPlusParameter params[], void* data)
+
+int test_bdict_word_equal(void* data)
+{
+  tca::bdict_word left;
+  tca::bdict_word right;
+  rand_bdict_word(left);
+  right = left;
+  reedkiln_assert(left == left);
+  reedkiln_assert(left == right);
+  rand_bdict_word(right);
+  reedkiln_assert(right.size() > 0);
+  right[0] = left[0] ^ 0xFF;
+  reedkiln_assert(!(left == right));
+  return Reedkiln_OK;
+}
+
+int test_bdict_transform_isolate(void* data)
 {
   static
   unsigned int const isolate_indices[21] =
     { 0, 9, 44,
       3, 11, 26, 34, 39, 40, 55, static_cast<unsigned int>(-1), 54,
       12, 27, 23, 42, 63, 56, 48, 59, 64 };
-  unsigned int const transform_subindex = munit_plus_rand_int_range(0,20);
+  unsigned int const transform_subindex = testfont_rand_uint_range(0,20);
   text_complex::access::bdict_word a_word;
-  /* compose a word */{
-    unsigned char buf[24];
-    unsigned int const wordlen = munit_plus_rand_int_range(4,24);
-    unsigned int i;
-    munit_plus_rand_memory_ex(buf);
-    for (i = 0u; i < wordlen; ++i) {
-      unsigned char const x = buf[i];
-      if ((x&96u) == 0u)
-        buf[i] = (x&127u)|64u;
-      else buf[i] = x&127u;
-    }
-    a_word = text_complex::access::bdict_word(buf, wordlen);
-  }
+  rand_bdict_word(a_word);
   /* transform it */{
     text_complex::access::bdict_word b_word = a_word;
     text_complex::access::api_error ae;
     text_complex::access::bdict_transform
       (b_word, isolate_indices[transform_subindex], ae);
     if (isolate_indices[transform_subindex] >= 121) {
-      munit_plus_assert_op(ae, ==, text_complex::access::api_error::Param);
+      reedkiln_assert(ae == text_complex::access::api_error::Param);
     } else switch (transform_subindex) {
     case 0: /* identity */
-      munit_plus_assert_uint(b_word.size(),==,a_word.size());
-      munit_plus_assert_memory_equal(a_word.size(),&a_word[0],&b_word[0]);
+      reedkiln_assert(b_word.size() == a_word.size());
+      reedkiln_assert(a_word == b_word);
       break;
     case 1: /* ferment first */
-      munit_plus_assert_uint(b_word.size(),==,a_word.size());
-      munit_plus_assert_memory_equal(a_word.size()-1,&a_word[1],&b_word[1]);
-      munit_plus_assert_true(test_bdict_fermentcmp(a_word[0], b_word[0]));
+      reedkiln_assert(b_word.size() == a_word.size());
+      reedkiln_assert(std::memcmp(&a_word[1],&b_word[1],a_word.size()-1) == 0);
+      reedkiln_assert(test_bdict_fermentcmp(a_word[0], b_word[0]));
       break;
     case 2: /* ferment all */
       {
         unsigned int i;
-        munit_plus_assert_uint(b_word.size(),==,a_word.size());
+        reedkiln_assert(b_word.size() == a_word.size());
         for (i = 0u; i < a_word.size(); ++i) {
-          munit_plus_assert_true(test_bdict_fermentcmp(a_word[i], b_word[i]));
+          reedkiln_assert(test_bdict_fermentcmp(a_word[i], b_word[i]));
         }
       }break;
     default:
@@ -295,43 +289,59 @@ MunitPlusResult test_bdict_transform_isolate
         /* omit first (N) */
         unsigned int const n = transform_subindex-2;
         unsigned int const expect_len = a_word.size()>n?a_word.size()-n:0;
-        munit_plus_assert_uint(b_word.size(),==,expect_len);
-        munit_plus_assert_memory_equal(expect_len,&a_word[n],&b_word[0]);
+        reedkiln_assert(b_word.size() == expect_len);
+        reedkiln_assert(std::memcmp(&a_word[n],&b_word[0],expect_len)==0);
       } else {
         /* omit last (N) */
         unsigned int const n = transform_subindex-11;
         unsigned int const expect_len = a_word.size()>n?a_word.size()-n:0;
-        munit_plus_assert_uint(b_word.size(),==,expect_len);
-        munit_plus_assert_memory_equal(expect_len,&a_word[0],&b_word[0]);
+        reedkiln_assert(b_word.size() == expect_len);
+        reedkiln_assert(std::memcmp(&a_word[0],&b_word[0],expect_len) == 0);
       }break;
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_bdict_transform_ferment
-  (const MunitPlusParameter params[], void* data)
+void rand_bdict_word(text_complex::access::bdict_word &a_word)
+{
+  /* compose a word */
+  std::array<unsigned char,24> buf = {};
+  unsigned int const wordlen = testfont_rand_uint_range(4, 24);
+  reedkiln_memrand(buf.data(), buf.size());
+  for (unsigned i = 0u; i < wordlen; ++i)
+  {
+    unsigned char const x = buf[i];
+    if ((x & 96u) == 0u)
+      buf[i] = (x & 127u) | 64u;
+    else
+      buf[i] = x & 127u;
+  }
+  a_word = text_complex::access::bdict_word(buf.data(), wordlen);
+  return;
+}
+
+int test_bdict_transform_ferment(void* data)
 {
   text_complex::access::bdict_word a_word;
   /* compose a word */{
-    unsigned char buf[24];
-    unsigned int const wordlen = munit_plus_rand_int_range(4,24);
-    munit_plus_rand_memory_ex(buf);
-    a_word = text_complex::access::bdict_word(buf, wordlen);
+    std::array<unsigned char, 24> buf = {};
+    unsigned int const wordlen = testfont_rand_uint_range(4,24);
+    reedkiln_memrand(buf.data(), buf.size());
+    a_word = text_complex::access::bdict_word(buf.data(), wordlen);
   }
   /* transform it */{
     text_complex::access::bdict_word b_word = a_word;
     text_complex::access::api_error ae;
     text_complex::access::bdict_transform(b_word, 44);
     test_bdict_FermentAll(&a_word[0], a_word.size());
-    munit_plus_assert_uint(b_word.size(),==,a_word.size());
-    munit_plus_assert_memory_equal(a_word.size(),&a_word[0],&b_word[0]);
+    reedkiln_assert(b_word.size() == a_word.size());
+    reedkiln_assert(a_word == b_word);
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_bdict_transform_affix
-  (const MunitPlusParameter params[], void* data)
+int test_bdict_transform_affix(void* data)
 {
   static char const* fmts[] = {
     /*   0 */ "%+0;", "%+0; ", " %+0; ", "%+1;",
@@ -371,16 +381,16 @@ MunitPlusResult test_bdict_transform_affix
   };
   text_complex::access::bdict_word a_word;
   unsigned int const transform_index =
-      munit_plus_rand_int_range(0,sizeof(fmts)/sizeof(char const*)-1);
+      testfont_rand_uint_range(0,sizeof(fmts)/sizeof(char const*)-1);
   /* compose a word */{
-    unsigned char buf[24];
-    unsigned int const wordlen = munit_plus_rand_int_range(4,24);
+    std::array<unsigned char,24> buf = {};
+    unsigned int const wordlen = testfont_rand_uint_range(4,24);
     unsigned int i;
-    munit_plus_rand_memory_ex(buf);
+    reedkiln_memrand(buf.data(), buf.size());
     for (i = 0; i < wordlen; ++i) {
       buf[i] = buf[i]&63u;
     }
-    a_word = text_complex::access::bdict_word(buf, wordlen);
+    a_word = text_complex::access::bdict_word(buf.data(), wordlen);
   }
   /* transform it */{
     text_complex::access::bdict_word b_word = a_word;
@@ -388,13 +398,13 @@ MunitPlusResult test_bdict_transform_affix
     text_complex::access::bdict_transform(b_word, transform_index);
     text_complex::access::bdict_word c_word =
       test_bdict_format(fmts[transform_index], a_word);
-    munit_plus_assert_uint(b_word.size(),==,c_word.size());
-    munit_plus_assert_memory_equal(c_word.size(),&c_word[0],&b_word[0]);
+    reedkiln_assert(b_word.size() == c_word.size());
+    reedkiln_assert(c_word == b_word);
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
 
 int main(int argc, char **argv) {
-  return munit_plus_suite_main(&suite_bdict, nullptr, argc, argv);
+  return reedkiln::cxx_main(tests_bdict, argc, argv, nullptr);
 }
