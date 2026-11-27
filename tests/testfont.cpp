@@ -5,28 +5,41 @@
 #include "testfont.hpp"
 #include "text-complex-plus/access/api.hpp"
 #include "mmaptwo-plus/mmaptwo.hpp"
-#include <climits>
+#include "reedkiln/reedkiln.h"
+#include <array>
 #include <stdexcept>
 #include <new>
-#include "munit-plus/munit.hpp"
 #include <limits>
+#include <climits>
 #include <cerrno>
 #include <cstdio>
+#include <cstring>
 
 
+static bool tcmplxAtest_arg_fp_parse(tcmplxAtest_arg*, int* arg, int argc,char** argv);
+static bool tcmplxAtest_arg_prefixes_parse(tcmplxAtest_arg*,int*,int,char**);
+static bool tcmplxAtest_arg_frequencies_parse(tcmplxAtest_arg*,int*,int,char**);
+static bool tcmplxAtest_arg_ndirect_parse(tcmplxAtest_arg*,int*,int,char**);
+static bool tcmplxAtest_arg_npostfix_parse(tcmplxAtest_arg*,int*,int,char**);
 
-static
-bool tcmplxAtest_arg_fp_parse
-  ( const MunitPlusSuite* suite, void* user_data, int* arg, int argc,
-    char* const argv[]);
-static
-void tcmplxAtest_arg_fp_help
-  ( const MunitPlusArgument* argument, void* user_data);
 
-MunitPlusArgument const tcmplxAtest_arglist[] = {
-  { (char*)"font-path", tcmplxAtest_arg_fp_parse, tcmplxAtest_arg_fp_help },
-  { NULL, NULL, NULL }
+static bool tcmplxAtest_arg_parse_etc(std::string& sink, char const* key,
+  int& argi, int argc, char** argv);
+
+struct tcmplxAtest_argLine
+{
+  char const* name;
+  bool (*parse)(tcmplxAtest_arg*, int*, int, char**);
 };
+
+static std::array<tcmplxAtest_argLine,5> const tcmplxAtest_arglist = {{
+  { "font-path", tcmplxAtest_arg_fp_parse },
+  { "prefixes", tcmplxAtest_arg_prefixes_parse },
+  { "frequencies", tcmplxAtest_arg_frequencies_parse },
+  { "ndirect", tcmplxAtest_arg_ndirect_parse },
+  { "npostfix", tcmplxAtest_arg_npostfix_parse },
+}};
+
 
 
 std::string munit_plus_formatter<
@@ -164,7 +177,7 @@ mmaptwo::mmaptwo_i* tcmplxAtest_gen_maptwo
 int testfont_rand_int_range(int a, int b) {
   if (a == b)
     return a;
-  else return munit_plus_rand_int_range(a,b);
+  else return (int)(reedkiln_rand() % (unsigned)(b-a)) + a;
 }
 
 int testfont_clamp_size(std::size_t z) {
@@ -176,7 +189,7 @@ int testfont_clamp_size(std::size_t z) {
 std::size_t testfont_rand_size_range(std::size_t a, std::size_t b) {
   if (a == b)
     return a;
-  else return munit_plus_rand_int_range(
+  else return testfont_rand_int_range(
       testfont_clamp_size(a), testfont_clamp_size(b)
     );
 }
@@ -190,43 +203,57 @@ int testfont_clamp_uint(unsigned int z) {
 unsigned int testfont_rand_uint_range(unsigned int a, unsigned int b) {
   if (a == b)
     return a;
-  else return munit_plus_rand_int_range(
+  else return testfont_rand_int_range(
       testfont_clamp_uint(a), testfont_clamp_uint(b)
     );
 }
 
-struct MunitPlusArgument_ const* tcmplxAtest_get_args(void) {
-  return tcmplxAtest_arglist;
-}
 
-bool tcmplxAtest_arg_fp_parse
-  ( const MunitPlusSuite* suite, void* user_data, int* a, int argc,
-    char* const argv[])
+
+static bool tcmplxAtest_arg_parse_etc(std::string& sink, char const* key,
+  int& arg, int argc, char** argv)
 {
-  int &arg = *a;
-  struct tcmplxAtest_arg& tfa =
-    *static_cast<struct tcmplxAtest_arg*>(user_data);
   ++arg;
-  if (arg < argc) {
-    try {
-      tfa.font_path = argv[arg];
-    } catch (std::bad_alloc const& ) {
-      std::fprintf(stdout, "File name broke --font-path.\n");
-      return false;
-    }
-    return true;
-  } else {
-    std::fprintf(stdout, "Missing file name for --font-path.\n");
-    return false;
+  if (arg >= argc) {
+    fprintf(stderr, "Missing string for --%s.\n", key);
+    return 0;
+  }
+  try {
+    if (argv[arg])
+      sink = argv[arg];
+    else
+      sink.clear();
+    return 1;
+  } catch (std::bad_alloc const&) {
+    fprintf(stderr, "String broke --%s.\n", key);
+    return 0;
   }
 }
 
-void tcmplxAtest_arg_fp_help
-  ( const MunitPlusArgument* argument, void* user_data)
+static bool tcmplxAtest_arg_fp_parse
+  (tcmplxAtest_arg* user_data, int* a, int argc, char** argv)
 {
-  std::fprintf(stdout, " --font-path\n"
-    "           Path of font file against which to test.\n");
-  return;
+  return tcmplxAtest_arg_parse_etc(user_data->font_path, "font-path", *a, argc, argv);
+}
+static bool tcmplxAtest_arg_prefixes_parse
+  (tcmplxAtest_arg* user_data, int* a, int argc, char** argv)
+{
+  return tcmplxAtest_arg_parse_etc(user_data->font_path, "prefixes", *a, argc, argv);
+}
+static bool tcmplxAtest_arg_frequencies_parse
+  (tcmplxAtest_arg* user_data, int* a, int argc, char** argv)
+{
+  return tcmplxAtest_arg_parse_etc(user_data->font_path, "frequencies", *a, argc, argv);
+}
+static bool tcmplxAtest_arg_ndirect_parse
+  (tcmplxAtest_arg* user_data, int* a, int argc, char** argv)
+{
+  return tcmplxAtest_arg_parse_etc(user_data->font_path, "ndirect", *a, argc, argv);
+}
+static bool tcmplxAtest_arg_npostfix_parse
+  (tcmplxAtest_arg* user_data, int* a, int argc, char** argv)
+{
+  return tcmplxAtest_arg_parse_etc(user_data->font_path, "npostfix", *a, argc, argv);
 }
 
 
@@ -305,4 +332,50 @@ int tcmplxAtest_fixlist_lex::next(void) noexcept {
   }
   this->left -= 1u;
   return this->prefix_len;
+}
+
+
+
+int testfont_process_ex_arg(tcmplxAtest_arg* data, int* argi, int argc, char** argv)
+{
+  char* const opt = argv[*argi];
+  if (opt[0] != '-' || opt[1] != '-')
+    return false;
+  for (auto const& arg : tcmplxAtest_arglist)
+  {
+    if (std::strcmp(arg.name, opt+2) != 0 || !arg.parse)
+      continue;
+    return (*arg.parse)(data, argi, argc, argv);
+  }
+  return false;
+}
+
+
+int testfont_do_main(struct reedkiln_entry const* lines, void* data,
+  int argc, char** argv)
+{
+  int reargc = 1;
+  auto* const data_ptr = static_cast<tcmplxAtest_arg*>(data);
+  for (int argi = 1; argi < argc; ++argi)
+  {
+    char* const opt = argv[argi];
+    argv[reargc] = opt;
+    ++reargc;
+    if (std::strcmp(opt, "-l") == 0 || std::strcmp(opt, "-h") == 0)
+      continue;
+    else if (std::strcmp(opt, "-s") == 0)
+    {
+      ++argi;
+      if (argi < argc)
+      {
+        argv[reargc] = argv[argi];
+        ++reargc;
+      }
+    }
+    else if (testfont_process_ex_arg(data_ptr, &argi, argc, argv))
+    {
+      --reargc;
+    }
+  }
+  return reedkiln_main(lines, reargc, argv, data_ptr);
 }

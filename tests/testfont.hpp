@@ -49,6 +49,10 @@ enum tcmplxAtest_testfont {
 
 struct tcmplxAtest_arg {
   std::string font_path;
+  std::string prefixes;
+  std::string frequencies;
+  std::string ndirect;
+  std::string npostfix;
 };
 
 class tcmplxAtest_fixlist_lex {
@@ -128,10 +132,16 @@ std::size_t testfont_rand_size_range(std::size_t a, std::size_t b);
  * @return a number
  */
 unsigned int testfont_rand_uint_range(unsigned int a, unsigned int b);
+
 /**
- * @brief Get an argument list for munit-plus.
- * @return the argument list
+ * @brief Run the tests, grabbing some command-line arguments.
+ * @param lines unit tests
+ * @param data argument store
+ * @param argc length of argument vector from `main`
+ * @param[in,out] argv argument vector
+ * @return whether the unit tests succeeded
  */
-struct MunitPlusArgument_ const* tcmplxAtest_get_args(void);
+int testfont_do_main(reedkiln_entry const* lines,
+  tcmplxAtest_arg* data, int argc, char** argv);
 
 #endif /*hg_TCMPLXAP_TESTFONT_Hpp_*/
