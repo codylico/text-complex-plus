@@ -1,72 +1,55 @@
 
+#include "testfont.hpp"
 #include "text-complex-plus/access/offtable.hpp"
-#include "munit-plus/munit.hpp"
+#include "reedkiln/reedkiln.h"
+#include <array>
 #include <memory>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-#ifndef NDEBUG
-#  define test_sharp2(s) #s
-#  define test_sharp(s) test_sharp2(s)
-#  define test_break(s) \
-     { munit_error(s); return MUNIT_FAIL; }
-#else
-#  define test_break(s)
-#endif /*NDEBUG*/
 
-typedef int (*test_fn)(void);
-static MunitPlusResult test_offtable_cycle
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_offtable_item
-    (const MunitPlusParameter params[], void* data);
-static void* test_offtable_setup
-    (const MunitPlusParameter params[], void* user_data);
+static int test_offtable_cycle(void* data);
+static int test_offtable_item(void* data);
+static void* test_offtable_setup(void* user_data);
 static void test_offtable_teardown(void* fixture);
 
 
-static MunitPlusTest tests_offtable[] = {
-  {(char*)"cycle", test_offtable_cycle,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_SINGLE_ITERATION,
-      nullptr},
-  {(char*)"item", test_offtable_item,
-      test_offtable_setup,test_offtable_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {nullptr, nullptr, nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,nullptr}
+
+static reedkiln_box const box_offtable = {
+  test_offtable_setup, test_offtable_teardown
 };
 
-static MunitPlusSuite const suite_offtable = {
-  (char*)"access/offtable/", tests_offtable, nullptr,
-      1, MUNIT_PLUS_SUITE_OPTION_NONE
+static reedkiln_entry const tests_offtable[] = {
+  {"access/offtable/cycle", test_offtable_cycle },
+  {"access/offtable/item", test_offtable_item, 0,&box_offtable },
+  {nullptr}
 };
 
 
 
 
-MunitPlusResult test_offtable_cycle
-  (const MunitPlusParameter params[], void* data)
+
+int test_offtable_cycle(void* data)
 {
-  text_complex::access::offset_table* ptr[2];
-  (void)params;
+  std::array<text_complex::access::offset_table*,2> ptr = {};
   (void)data;
   ptr[0] = text_complex::access::offtable_new(12);
   ptr[1] = new text_complex::access::offset_table(12);
   std::unique_ptr<text_complex::access::offset_table> ptr2 =
       text_complex::access::offtable_unique(12);
-  munit_plus_assert_not_null(ptr[0]);
-  munit_plus_assert_not_null(ptr[1]);
-  munit_plus_assert_not_null(ptr2.get());
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr[1]);
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr2.get());
+  reedkiln_assert(ptr[0]);
+  reedkiln_assert(ptr[1]);
+  reedkiln_assert(ptr2.get());
+  reedkiln_assert(ptr[0] != ptr[1]);
+  reedkiln_assert(ptr[0] != ptr2.get());
   text_complex::access::offtable_destroy(ptr[0]);
   delete ptr[1];
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-void* test_offtable_setup(const MunitPlusParameter params[], void* user_data) {
-  return text_complex::access::offtable_new(
-      static_cast<std::size_t>(munit_plus_rand_int_range(4,256))
-    );
+void* test_offtable_setup(void* user_data) {
+  return text_complex::access::offtable_new(testfont_rand_size_range(4,256));
 }
 
 void test_offtable_teardown(void* fixture) {
@@ -76,35 +59,31 @@ void test_offtable_teardown(void* fixture) {
   return;
 }
 
-MunitPlusResult test_offtable_item
-  (const MunitPlusParameter params[], void* data)
+int test_offtable_item(void* data)
 {
   text_complex::access::offset_table* const offtable =
     (text_complex::access::offset_table*)data;
   text_complex::access::offset_table const* const offtable_c = offtable;
   if (offtable == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   (void)data;
-  struct text_complex::access::offset_line const* dsp[4];
+  std::array<struct text_complex::access::offset_line const*,4> dsp = {};
   std::size_t sz = offtable->size();
-  munit_plus_assert_size(sz,>=,4);
-  munit_plus_assert_size(sz,<=,256);
-  std::size_t i = static_cast<std::size_t>(
-        munit_plus_rand_int_range(0,static_cast<int>(sz)-1)
-      );
+  reedkiln_assert(sz >= 4);
+  reedkiln_assert(sz <= 256);
+  std::size_t i = testfont_rand_size_range(0,static_cast<int>(sz)-1);
   dsp[0] = &(*offtable)[i];
   dsp[1] = &(*offtable_c)[i];
   dsp[2] = &offtable->at(i);
   dsp[3] = &offtable_c->at(i);
-  munit_plus_assert_not_null(dsp[0]);
-  munit_plus_assert_ptr(dsp[0],==,dsp[1]);
-  munit_plus_assert_ptr(dsp[0],==,dsp[2]);
-  munit_plus_assert_ptr(dsp[0],==,dsp[3]);
-  return MUNIT_PLUS_OK;
+  reedkiln_assert(dsp[0]);
+  reedkiln_assert(dsp[0] == dsp[1]);
+  reedkiln_assert(dsp[0] == dsp[2]);
+  reedkiln_assert(dsp[0] == dsp[3]);
+  return Reedkiln_OK;
 }
 
 
 int main(int argc, char **argv) {
-  return munit_plus_suite_main(&suite_offtable, nullptr, argc, argv);
+  return reedkiln_main(tests_offtable, argc, argv, nullptr);
 }

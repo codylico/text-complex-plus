@@ -191,7 +191,7 @@ int test_ctxtmap_litcontext(void* data)
   /* inspect the result */if (static_cast<int>(m) < 4) {
     switch (m) {
     case text_complex::access::context_map_mode::LSB6:
-      reedkiln_assert(ctxt == hist[0]&0x3f);
+      reedkiln_assert(ctxt == (hist[0]&0x3f));
       break;
     case text_complex::access::context_map_mode::MSB6:
       reedkiln_assert(ctxt == (hist[0]>>2));

@@ -351,7 +351,7 @@ int testfont_process_ex_arg(tcmplxAtest_arg* data, int* argi, int argc, char** a
 }
 
 
-int testfont_do_main(struct reedkiln_entry const* lines, void* data,
+int testfont_do_main(reedkiln_entry const* lines, tcmplxAtest_arg* data,
   int argc, char** argv)
 {
   int reargc = 1;

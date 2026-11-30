@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <string>
 
-struct MunitPlusArgument_;
+struct reedkiln_entry;
 namespace mmaptwo {
   class mmaptwo_i;
 };

@@ -5,86 +5,71 @@
 #include "text-complex-plus/access/woff2.hpp"
 #include "text-complex-plus/access/offtable.hpp"
 #include "mmaptwo-plus/mmaptwo.hpp"
-#include "munit-plus/munit.hpp"
+#include "reedkiln/log.h"
+#include "reedkiln/reedkiln.h"
+#include <array>
+#include <string>
 #include <memory>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-static MunitPlusResult test_woff2_cycle
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_woff2_item
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_woff2_tag_toi
-    (const MunitPlusParameter params[], void* data);
-static void* test_woff2_null_setup
-    (const MunitPlusParameter params[], void* user_data);
-static void* test_woff2_setup
-    (const MunitPlusParameter params[], void* user_data);
+static int test_woff2_cycle(void* data);
+static int test_woff2_item(void* data);
+static int test_woff2_tag_toi(void* data);
+static void* test_woff2_null_setup(void* user_data);
+static void* test_woff2_setup(void* user_data);
 static void test_woff2_teardown(void* fixture);
 
 
-static MunitPlusTest tests_woff2[] = {
-  {(char*)"cycle", test_woff2_cycle,
-      nullptr,nullptr,
-      static_cast<MunitPlusTestOptions>(
-          MUNIT_PLUS_TEST_OPTION_SINGLE_ITERATION | MUNIT_PLUS_TEST_OPTION_TODO
-        ),
-      nullptr},
-  {(char*)"item", test_woff2_item,
-      test_woff2_setup,test_woff2_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"tag_toi", test_woff2_tag_toi,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {nullptr, nullptr, nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,nullptr}
+static reedkiln_box const box_woff2 = {
+  test_woff2_setup,test_woff2_teardown
 };
 
-static MunitPlusSuite const suite_woff2 = {
-  (char*)"access/woff2/", tests_woff2, nullptr,
-      1, MUNIT_PLUS_SUITE_OPTION_NONE
+static reedkiln_entry const tests_woff2[] = {
+  {"access/woff2/cycle", test_woff2_cycle, Reedkiln_TODO },
+  {"access/woff2/item", test_woff2_item, 0,&box_woff2 },
+  {"access/woff2/tag_toi", test_woff2_tag_toi },
+  {nullptr}
 };
 
 
 
 
-MunitPlusResult test_woff2_cycle
-  (const MunitPlusParameter params[], void* data)
+
+int test_woff2_cycle(void* data)
 {
-  struct text_complex::access::woff2* ptr[2];
-  (void)params;
+  std::array<text_complex::access::woff2*,2> ptr = {};
   (void)data;
   ptr[0] = text_complex::access::woff2_new(nullptr);
   ptr[1] = new text_complex::access::woff2(nullptr);
   std::unique_ptr<text_complex::access::woff2> ptr2 =
       text_complex::access::woff2_unique(nullptr);
-  munit_plus_assert_not_null(ptr[0]);
-  munit_plus_assert_not_null(ptr[1]);
-  munit_plus_assert_not_null(ptr[2]);
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr[1]);
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr[2]);
+  reedkiln_assert(ptr[0]);
+  reedkiln_assert(ptr[1]);
+  reedkiln_assert(ptr2.get());
+  reedkiln_assert(ptr[0] != ptr[1]);
+  reedkiln_assert(ptr[0] != ptr2.get());
   text_complex::access::woff2_destroy(ptr[0]);
   delete ptr[1];
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-void* test_woff2_null_setup
-    (const MunitPlusParameter params[], void* user_data)
+void* test_woff2_null_setup(void* user_data)
 {
   return text_complex::access::woff2_new(
       nullptr
     );
 }
 
-void* test_woff2_setup(const MunitPlusParameter params[], void* user_data) {
+void* test_woff2_setup(void* user_data) {
   struct tcmplxAtest_arg& tfa =
     *static_cast<struct tcmplxAtest_arg *>(user_data);
   mmaptwo::mmaptwo_i *const m2i =
       (tfa.font_path.size() > 0)
     ? mmaptwo::open(tfa.font_path.c_str(), "re", 0,0)
     : tcmplxAtest_gen_maptwo
-        ( tcmplxAtest_Zero, 256,
-          static_cast<unsigned int>(munit_plus_rand_uint32()) );
+        ( tcmplxAtest_Zero, 256, reedkiln_rand() );
   text_complex::access::woff2* const w2 =
     text_complex::access::woff2_new(m2i);
   if (!w2) {
@@ -100,15 +85,13 @@ void test_woff2_teardown(void* fixture) {
   return;
 }
 
-MunitPlusResult test_woff2_item
-  (const MunitPlusParameter params[], void* data)
+int test_woff2_item(void* data)
 {
   text_complex::access::woff2* const p =
-    static_cast<struct text_complex::access::woff2*>(data);
+    static_cast<text_complex::access::woff2*>(data);
   text_complex::access::woff2 const* const p_c = p;
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* inspect offset table items */{
     text_complex::access::offset_table const& offt =
       p_c->get_offsets();
@@ -116,41 +99,37 @@ MunitPlusResult test_woff2_item
     std::size_t i;
     for (i = 0; i < l; ++i) {
       text_complex::access::offset_line const& line = offt[i];
-      munit_plus_logf(MUNIT_PLUS_LOG_INFO,
-        "[%" MUNIT_PLUS_SIZE_MODIFIER "u] = {\"%.4s\", %lu from %lu}",
-        i, line.tag, static_cast<long unsigned int>(line.length),
-        static_cast<long unsigned int>(line.offset)
-        );
+      std::string tag(4,0);
+      std::memcpy(&tag[0], line.tag, 4);
+      reedkiln::cxx_log() << "["<<i<<"]={\""
+        <<tag.c_str()<<"\", "<<line.length<<" @"<<line.offset<<"};";
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
-MunitPlusResult test_woff2_tag_toi
-  (const MunitPlusParameter params[], void* data)
+int test_woff2_tag_toi(void* data)
 {
-  (void)params;
   (void)data;
-  unsigned int i = static_cast<unsigned int>(munit_plus_rand_uint32()&63);
+  unsigned int i = static_cast<unsigned int>(reedkiln_rand()&63);
   if (i == 63) {
     unsigned char const* value = text_complex::access::woff2_tag_fromi(i);
-    munit_plus_assert_ptr_null(value);
+    reedkiln_assert(!value);
     unsigned char buf[4] = {1,2,3,4};
     unsigned int j = text_complex::access::woff2_tag_toi(buf);
-    munit_plus_assert_uint(j,==,i);
+    reedkiln_assert(j == i);
   } else {
     unsigned char const* value = text_complex::access::woff2_tag_fromi(i);
-    munit_plus_assert_ptr_not_null(value);
-    unsigned char buf[4];
-    std::memcpy(buf,value,sizeof(buf));
-    unsigned int j = text_complex::access::woff2_tag_toi(buf);
-    munit_plus_assert_uint(j,==,i);
+    reedkiln_assert(value);
+    std::array<unsigned char,4> buf = {};
+    std::memcpy(buf.data(),value,buf.size());
+    unsigned int j = text_complex::access::woff2_tag_toi(buf.data());
+    reedkiln_assert(j == i);
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
 
 int main(int argc, char **argv) {
-  struct tcmplxAtest_arg tfa;
-  return munit_plus_suite_main_custom
-    (&suite_woff2, &tfa, argc, argv, tcmplxAtest_get_args());
+  tcmplxAtest_arg tfa = {};
+  return testfont_do_main(tests_woff2, &tfa, argc, argv);
 }

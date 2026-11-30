@@ -76,9 +76,9 @@ void test_brcvt_teardown(void* fixture) {
 int test_brcvt_metadata_ptr(void* data)
 {
   tca::brcvt_state* const p = (tca::brcvt_state*)data;
-  if (p == NULL)
+  if (!p)
     return Reedkiln_IGNORE;
-  reedkiln_assert(&p->get_metadata() != nullptr);
+  reedkiln_assert(&p->get_metadata());
   return Reedkiln_OK;
 }
 
@@ -128,7 +128,7 @@ int test_brcvt_metadata_cycle(void* data)
   /* inspect */
   {
     tca::brotli_meta const& q_meta = q->get_metadata();
-    reedkiln_assert(&q_meta != nullptr);
+    reedkiln_assert(&q_meta);
     reedkiln_assert(q_meta.size() == 1);
     reedkiln_assert(q_meta.at(0).size() == text_len);
     reedkiln_assert(std::memcmp(&q_meta.at(0)[0], text.data(), text_len) == 0);

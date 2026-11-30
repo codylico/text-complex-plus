@@ -3,7 +3,8 @@
  */
 #include "testfont.hpp"
 #include "text-complex-plus/access/ringdist.hpp"
-#include "munit-plus/munit.hpp"
+#include "reedkiln/reedkiln.h"
+#include <array>
 #include <memory>
 #include <new>
 #include <limits>
@@ -11,6 +12,8 @@
 #include <cstdlib>
 #include <cstring>
 
+
+namespace tca = text_complex::access;
 
 struct test_ringdist_fixture {
   bool special_tf;
@@ -32,96 +35,65 @@ const test_ringdist_bit_comp_1951[30] = {
   };
 
 
-static MunitPlusResult test_ringdist_cycle
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_ringdist_1951_bit_count
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_ringdist_7932_bit_count
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_ringdist_1951_decode
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_ringdist_7932_decode
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_ringdist_encode
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_ringdist_reconfigure
-    (const MunitPlusParameter params[], void* data);
-static void* test_ringdist_1951_setup
-    (const MunitPlusParameter params[], void* user_data);
-static void* test_ringdist_7932_setup
-    (const MunitPlusParameter params[], void* user_data);
+static int test_ringdist_cycle(void* data);
+static int test_ringdist_1951_bit_count(void* data);
+static int test_ringdist_7932_bit_count(void* data);
+static int test_ringdist_1951_decode(void* data);
+static int test_ringdist_7932_decode(void* data);
+static int test_ringdist_encode(void* data);
+static int test_ringdist_reconfigure(void* data);
+static void* test_ringdist_1951_setup(void* user_data);
+static void* test_ringdist_7932_setup(void* user_data);
 static void test_ringdist_teardown(void* fixture);
 
 
 
-static MunitPlusParameterEnum test_ringdist_params[] = {
-  { (char*)"NDIRECT", nullptr },
-  { (char*)"NPOSTFIX", nullptr },
-  { nullptr, nullptr }
+static reedkiln_box const box_ringdist_1951 = {
+  test_ringdist_1951_setup,test_ringdist_teardown
+};
+static reedkiln_box const box_ringdist_7932 = {
+  test_ringdist_7932_setup,test_ringdist_teardown,
 };
 
 
-static MunitPlusTest tests_ringdist[] = {
-  {(char*)"cycle", test_ringdist_cycle,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_SINGLE_ITERATION,
-      nullptr},
-  {(char*)"1951/bit_count", test_ringdist_1951_bit_count,
-      test_ringdist_1951_setup,test_ringdist_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,nullptr},
-  {(char*)"7932/bit_count", test_ringdist_7932_bit_count,
-      test_ringdist_7932_setup,test_ringdist_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,test_ringdist_params},
-  {(char*)"1951/decode", test_ringdist_1951_decode,
-      test_ringdist_1951_setup,test_ringdist_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,nullptr},
-  {(char*)"7932/decode", test_ringdist_7932_decode,
-      test_ringdist_7932_setup,test_ringdist_teardown,
-      MUNIT_PLUS_TEST_OPTION_TODO,test_ringdist_params},
-  {(char*)"1951/encode", test_ringdist_encode,
-      test_ringdist_1951_setup,test_ringdist_teardown,
-      MUNIT_PLUS_TEST_OPTION_SINGLE_ITERATION,nullptr},
-  {(char*)"7932/encode", test_ringdist_encode,
-      test_ringdist_7932_setup,test_ringdist_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,test_ringdist_params},
-  {(char*)"7932/reconfigure", test_ringdist_reconfigure,
-      test_ringdist_7932_setup,test_ringdist_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,test_ringdist_params},
-  {nullptr, nullptr, nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,nullptr}
-};
-
-static MunitPlusSuite const suite_ringdist = {
-  (char*)"access/ringdist/", tests_ringdist, nullptr,
-      1, MUNIT_PLUS_SUITE_OPTION_NONE
+static reedkiln_entry const tests_ringdist[] = {
+  {"access/ringdist/cycle", test_ringdist_cycle },
+  {"access/ringdist/1951/bit_count", test_ringdist_1951_bit_count, 0,&box_ringdist_1951 },
+  {"access/ringdist/7932/bit_count", test_ringdist_7932_bit_count, 0,&box_ringdist_7932 },
+  {"access/ringdist/1951/decode", test_ringdist_1951_decode, 0,&box_ringdist_1951 },
+  {"access/ringdist/7932/decode", test_ringdist_7932_decode, 0,&box_ringdist_7932 },
+  {"access/ringdist/1951/encode", test_ringdist_encode, 0,&box_ringdist_1951 },
+  {"access/ringdist/7932/encode", test_ringdist_encode, 0,&box_ringdist_7932 },
+  {"access/ringdist/7932/reconfigure", test_ringdist_reconfigure, 0,&box_ringdist_7932 },
+  {nullptr}
 };
 
 
 
 
-MunitPlusResult test_ringdist_cycle
-  (const MunitPlusParameter params[], void* data)
+
+int test_ringdist_cycle(void* data)
 {
-  text_complex::access::distance_ring* ptr[2];
-  (void)params;
+  std::array<text_complex::access::distance_ring*,2> ptr = {};
   (void)data;
   ptr[0] = text_complex::access::ringdist_new(false);
   ptr[1] = new text_complex::access::distance_ring(false);
   std::unique_ptr<text_complex::access::distance_ring> ptr2 =
       text_complex::access::ringdist_unique(false);
-  munit_plus_assert_not_null(ptr[0]);
-  munit_plus_assert_not_null(ptr[1]);
-  munit_plus_assert_not_null(ptr2.get());
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr[1]);
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr2.get());
+  reedkiln_assert(ptr[0]);
+  reedkiln_assert(ptr[1]);
+  reedkiln_assert(ptr2.get());
+  reedkiln_assert(ptr[0] != ptr[1]);
+  reedkiln_assert(ptr[0] != ptr2.get());
   text_complex::access::ringdist_destroy(ptr[0]);
   delete ptr[1];
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-void* test_ringdist_1951_setup
-    (const MunitPlusParameter params[], void* user_data)
+void* test_ringdist_1951_setup(void* user_data)
 {
-  std::unique_ptr<struct test_ringdist_fixture> out;
-  out.reset(new (std::nothrow) struct test_ringdist_fixture);
+  std::unique_ptr<test_ringdist_fixture> out;
+  out.reset(new (std::nothrow) test_ringdist_fixture);
   if (out) {
     out->special_tf = false;
     out->direct_count = 4u;
@@ -134,16 +106,16 @@ void* test_ringdist_1951_setup
   return out.release();
 }
 
-void* test_ringdist_7932_setup
-    (const MunitPlusParameter params[], void* user_data)
+void* test_ringdist_7932_setup(void* user_data)
 {
-  std::unique_ptr<struct test_ringdist_fixture> out;
-  out.reset(new (std::nothrow) struct test_ringdist_fixture);
+  auto& args = *static_cast<tcmplxAtest_arg*>(user_data);
+  std::unique_ptr<test_ringdist_fixture> out;
+  out.reset(new (std::nothrow) test_ringdist_fixture);
   if (out) {
     out->special_tf = true;
     /* inspect params */{
       /* NDIRECT */{
-        char const* p = munit_plus_parameters_get(params, "NDIRECT");
+        char const* p = args.ndirect.c_str();
         char* ep = nullptr;
         unsigned long int n = ~0lu;
         if (p != nullptr) {
@@ -156,7 +128,7 @@ void* test_ringdist_7932_setup
         } else out->direct_count = testfont_rand_uint_range(0u,120u);
       }
       /* NPOSTFIX */{
-        char const* p = munit_plus_parameters_get(params, "NPOSTFIX");
+        char const* p = args.npostfix.c_str();
         char* ep = nullptr;
         unsigned long int n = ~0lu;
         if (p != nullptr) {
@@ -186,38 +158,34 @@ void test_ringdist_teardown(void* fixture) {
   return;
 }
 
-MunitPlusResult test_ringdist_1951_bit_count
-  (const MunitPlusParameter params[], void* data)
+int test_ringdist_1951_bit_count(void* data)
 {
   struct test_ringdist_fixture *const fixt =
     static_cast<struct test_ringdist_fixture*>(data);
   text_complex::access::distance_ring* const p =
     (fixt) ? fixt->rd.get() : nullptr;
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* inspect */{
     size_t i;
     for (i = 0u; i < 30u; ++i) {
-      munit_plus_assert_uint(
-          p->bit_count(test_ringdist_bit_comp_1951[i].code),
-            ==,test_ringdist_bit_comp_1951[i].bits
+      reedkiln_assert(
+          p->bit_count(test_ringdist_bit_comp_1951[i].code)
+            == test_ringdist_bit_comp_1951[i].bits
         );
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_ringdist_7932_bit_count
-  (const MunitPlusParameter params[], void* data)
+int test_ringdist_7932_bit_count(void* data)
 {
   struct test_ringdist_fixture *const fixt =
     static_cast<struct test_ringdist_fixture*>(data);
   text_complex::access::distance_ring* const p =
     (fixt) ? fixt->rd.get() : nullptr;
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   unsigned int alpha_size;
   /* recompute alphabet size */{
     alpha_size = 16 + fixt->direct_count + (48 << fixt->postfix_size);
@@ -229,34 +197,32 @@ MunitPlusResult test_ringdist_7932_bit_count
     for (dcode = 0; dcode < alpha_size; ++dcode) {
       if (dcode < 16) {
         /* special code */
-        munit_plus_assert_uint(p->bit_count(dcode), ==, 0);
+        reedkiln_assert(p->bit_count(dcode) == 0);
       } else if (dcode < 16 + ndirect) {
         /* direct code */
-        munit_plus_assert_uint(p->bit_count(dcode), ==, 0);
+        reedkiln_assert(p->bit_count(dcode) == 0);
       } else {
         /* indirect code */
         unsigned int const ndistbits =
           1 + ((dcode - ndirect - 16) >> (npostfix + 1));
-        munit_plus_assert_uint(p->bit_count(dcode), ==, ndistbits);
+        reedkiln_assert(p->bit_count(dcode) == ndistbits);
       }
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_ringdist_1951_decode
-  (const MunitPlusParameter params[], void* data)
+int test_ringdist_1951_decode(void* data)
 {
-  struct test_ringdist_fixture *const fixt =
-    static_cast<struct test_ringdist_fixture*>(data);
+  test_ringdist_fixture *const fixt =
+    static_cast<test_ringdist_fixture*>(data);
   text_complex::access::distance_ring* const p =
     (fixt) ? fixt->rd.get() : nullptr;
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
+    return Reedkiln_IGNORE;
   unsigned int back_dist;
   unsigned int decomposed_code;
   unsigned int decomposed_extra;
-  (void)params;
   /* compose 1951 encoding of distance */{
     unsigned int back_bit_count = 0u;
     unsigned int num_bits;
@@ -284,45 +250,33 @@ MunitPlusResult test_ringdist_1951_decode
   }
   /* inspect */{
 #if !(defined TextComplexAccessP_NO_EXCEPT)
-    munit_plus_assert_uint32(
-        p->decode(decomposed_code,decomposed_extra,0),
-          ==,back_dist
-      );
+    reedkiln_assert(p->decode(decomposed_code,decomposed_extra,0) == back_dist);
 #else
     text_complex::access::api_error ae;
-    munit_plus_assert_uint32(
-        p->decode(decomposed_code,decomposed_extra,ae),
-          ==,back_dist
-      );
-    munit_plus_assert_int(ae,==,text_complex::access::api_error::Success);
+    reedkiln_assert(p->decode(decomposed_code,decomposed_extra,ae) == back_dist);
+    reedkiln_assert(ae == tca::api_error::Success);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_ringdist_7932_decode
-  (const MunitPlusParameter params[], void* data)
+int test_ringdist_7932_decode(void* data)
 {
-  struct test_ringdist_fixture *const fixt =
-    static_cast<struct test_ringdist_fixture*>(data);
+  auto *const fixt = static_cast<test_ringdist_fixture*>(data);
   text_complex::access::distance_ring* const p =
     (fixt) ? fixt->rd.get() : nullptr;
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
-  return MUNIT_PLUS_SKIP;
+    return Reedkiln_IGNORE;
+  return Reedkiln_IGNORE;
 }
 
-MunitPlusResult test_ringdist_encode
-  (const MunitPlusParameter params[], void* data)
+int test_ringdist_encode(void* data)
 {
-  struct test_ringdist_fixture *const fixt =
-    static_cast<struct test_ringdist_fixture*>(data);
+  auto *const fixt = static_cast<struct test_ringdist_fixture*>(data);
   text_complex::access::distance_ring* const p =
     (fixt) ? fixt->rd.get() : nullptr;
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* round-trip test */{
     int j;
     text_complex::access::distance_ring q
@@ -334,52 +288,44 @@ MunitPlusResult test_ringdist_encode
       unsigned int decomposed_code;
 #if !(defined TextComplexAccessP_NO_EXCEPT)
       decomposed_code = p->encode(back_dist, decomposed_extra, 0);
-      munit_plus_assert_uint(decomposed_code,!=,
+      reedkiln_assert(decomposed_code !=
         std::numeric_limits<unsigned int>::max());
-      munit_plus_assert_uint32(
-          q.decode(decomposed_code,decomposed_extra, 0),
-            ==,back_dist
-        );
+      reedkiln_assert(q.decode(decomposed_code,decomposed_extra, 0) == back_dist);
 #else
       text_complex::access::api_error ae;
       decomposed_code = p->encode(back_dist, decomposed_extra, ae);
-      munit_plus_assert_int(ae,==,text_complex::access::api_error::Success);
-      munit_plus_assert_uint(decomposed_code,!=,
-        std::numeric_limits<unsigned int>::max());
-      munit_plus_assert_uint32(
-          q.decode(decomposed_code,decomposed_extra,ae),
-            ==,back_dist
-        );
-      munit_plus_assert_int(ae,==,text_complex::access::api_error::Success);
+      reedkiln_assert(ae == text_complex::access::api_error::Success);
+      reedkiln_assert(decomposed_code != std::numeric_limits<unsigned int>::max());
+      reedkiln_assert(q.decode(decomposed_code,decomposed_extra,ae) == back_dist);
+      reedkiln_assert(ae == tca::api_error::Success);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
 
-MunitPlusResult test_ringdist_reconfigure
-  (const MunitPlusParameter params[], void* data)
+int test_ringdist_reconfigure(void* data)
 {
   test_ringdist_fixture *const fixt = static_cast<test_ringdist_fixture*>(data);
   text_complex::access::distance_ring* const p = (fixt ? fixt->rd.get() : nullptr);
   unsigned int back_dist = testfont_rand_uint_range(1u,32768u);
   if (p == NULL)
-    return MUNIT_PLUS_SKIP;
-  static_cast<void>(params);
+    return Reedkiln_IGNORE;
   text_complex::access::uint32 decomposed_extra = 0;
   unsigned int decomposed_code = p->encode(back_dist, decomposed_extra, 32768u);
-  munit_plus_assert(decomposed_code != UINT_MAX);
+  reedkiln_assert(decomposed_code != UINT_MAX);
   text_complex::access::api_error res;
   p->reconfigure(1, testfont_rand_uint_range(0,120), fixt->postfix_size, res);
-  munit_plus_assert(res == text_complex::access::api_error::Success);
+  reedkiln_assert(res == tca::api_error::Success);
   decomposed_code = p->encode(back_dist, decomposed_extra, 32768u);
-  munit_plus_assert(decomposed_code == 0);
-  return MUNIT_PLUS_OK;
+  reedkiln_assert(decomposed_code == 0);
+  return Reedkiln_OK;
 }
 
 
 
 int main(int argc, char **argv) {
-  return munit_plus_suite_main(&suite_ringdist, nullptr, argc, argv);
+  tcmplxAtest_arg args = {};
+  return testfont_do_main(tests_ringdist, &args, argc, argv);
 }
