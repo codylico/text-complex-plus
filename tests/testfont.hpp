@@ -18,14 +18,8 @@ namespace text_complex {
   };
 };
 
-template <typename A>
-struct munit_plus_formatter;
 
 
-template <>
-struct munit_plus_formatter<text_complex::access::api_error> {
-  static std::string format(text_complex::access::api_error const& ae);
-};
 
 enum tcmplxAtest_testfont {
   /**
@@ -109,24 +103,21 @@ mmaptwo::mmaptwo_i* tcmplxAtest_gen_maptwo
     (int n, std::size_t maxsize, unsigned int seed);
 
 /**
- * @brief Like `munit_plus_rand_int_range`, but protects against
- *   empty intervals.
+ * @brief Produce a pseudo-random integer.
  * @param a min
  * @param b max
  * @return a number
  */
 int testfont_rand_int_range(int a, int b);
 /**
- * @brief Like `munit_plus_rand_int_range`, but protects against
- *   empty intervals.
+ * @brief Produce a pseudo-random integer.
  * @param a min
  * @param b max
  * @return a number
  */
 std::size_t testfont_rand_size_range(std::size_t a, std::size_t b);
 /**
- * @brief Like `munit_plus_rand_int_range`, but protects against
- *   empty intervals.
+ * @brief Produce a pseudo-random integer.
  * @param a min
  * @param b max
  * @return a number

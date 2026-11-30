@@ -42,13 +42,6 @@ static std::array<tcmplxAtest_argLine,5> const tcmplxAtest_arglist = {{
 
 
 
-std::string munit_plus_formatter<
-    text_complex::access::api_error
-  >::format(text_complex::access::api_error const& ae)
-{
-  char const* s = api_error_toa(ae);
-  return s ? s : "Unknown";
-}
 
 
 
