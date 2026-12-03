@@ -10,9 +10,11 @@
 #include <vector>
 #include <array>
 #include <memory>
+#include <locale>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cstddef>
 
 namespace tca = text_complex::access;
 
@@ -21,7 +23,7 @@ struct test_seq_fixture {
   mmaptwo::mmaptwo_i* mapper;
   int gen;
   unsigned int seed;
-  size_t len;
+  std::size_t len;
 };
 
 template <typename t>
@@ -55,6 +57,63 @@ static void* test_seq_null_setup(void* user_data);
 static void* test_seq_setup(void* user_data);
 static void* test_seq_mapper_setup(void* user_data);
 static void test_seq_teardown(void* fixture);
+
+
+class WideCaster
+{
+private:
+  using CodeCvt = std::codecvt<wchar_t,char,std::mbstate_t>;
+  std::wstring prestore;
+public:
+  WideCaster(std::size_t len, int gen, unsigned seed) noexcept
+  {
+    auto& loc = std::locale::classic();
+    if (!std::has_facet<CodeCvt>(loc))
+    {
+      do_noconv(len, gen, seed);
+      return;
+    }
+    const CodeCvt& facet = std::use_facet<CodeCvt>(loc);
+    if (facet.always_noconv())
+    {
+      do_noconv(len, gen, seed);
+      return;
+    }
+    std::string text;
+    text.resize(len);
+    for (std::size_t j = 0; j < len; ++j)
+      text[j] = static_cast<char>(tcmplxAtest_gen_datum(gen, j, seed));
+    // Convert until it stops.
+    std::mbstate_t mb = {};
+    char const* data_ptr = text.data();
+    char const* const data_end = text.data() + text.size();
+    bool done = false;
+    for (std::size_t i = 0; i < len; ++i)
+    {
+      if (data_ptr >= data_end || done)
+        break;
+      std::array<wchar_t,1> sink = {};
+      wchar_t* sink_ptr = sink.data();
+      auto const result = facet.in(mb, data_ptr, data_end, data_ptr,
+        sink.data(), sink.data()+sink.size(), sink_ptr);
+      if (sink_ptr > sink.data())
+        prestore.push_back(sink.front());
+      done = (result != std::codecvt_base::partial);
+    }
+  }
+  template <typename t>
+  t index(std::size_t v) const noexcept
+  {
+    return v < prestore.size() ? static_cast<t>(prestore[v]) : static_cast<t>(-1);
+  }
+private:
+  void do_noconv(std::size_t len, int gen, unsigned seed)
+  {
+    prestore.resize(len);
+    for (std::size_t i = 0; i < prestore.size(); ++i)
+      prestore[i] = static_cast<wchar_t>(tcmplxAtest_gen_datum(gen, i, seed));
+  }
+};
 
 template <typename t>
 t test_seq_wchar_cast(wchar_t v) {
@@ -761,13 +820,13 @@ int test_seqwstream_eof(void* data)
    * ...sequential_buf<...>::pubsetbuf(wchar_t*, std::streamsize) */
   v.imbue(std::locale::classic());
   reedkiln::cxx_log() << "inspecting until " << fixt->len << "; ";
+  WideCaster caster(fixt->len, fixt->gen, fixt->seed);
   /* */{
     size_t i;
     wchar_t pre_b;
     for (i = 0u; i < fixt->len; ++i) {
       std::wint_t b;
-      int const pre_d = tcmplxAtest_gen_datum(fixt->gen, i, fixt->seed);
-      std::wint_t const d = test_seq_wchar_cast<std::wint_t>(pre_d);
+      std::wint_t const d = caster.index<std::wint_t>(i);
       reedkiln_assert(v.tellg() == i);
       if (!v.get(pre_b)) {
         b = -1;
