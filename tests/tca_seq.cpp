@@ -26,9 +26,6 @@ struct test_seq_fixture {
   std::size_t len;
 };
 
-template <typename t>
-static t test_seq_wchar_cast(wchar_t v);
-
 static int test_seq_cycle(void* data);
 static int test_seq_null_eof(void* data);
 static int test_seq_eof(void* data);
@@ -115,14 +112,6 @@ private:
   }
 };
 
-template <typename t>
-t test_seq_wchar_cast(wchar_t v) {
-#if (defined _MSC_VER)
-  return v >= 256u ? -1 : static_cast<t>(v);
-#else
-  return (v < 0 || v > 127) ? -1 : static_cast<t>(v);
-#endif
-}
 
 
 static reedkiln_box const box_seq_null = {
@@ -859,6 +848,7 @@ int test_seqwstream_seek(void* data)
   text_complex::access::wisequentialstream v(m);
   v.imbue(std::locale::classic());
   reedkiln::cxx_log() << "inspecting until " << fixt->len << "; ";
+  WideCaster caster(fixt->len, fixt->gen, fixt->seed);
   /* */{
     for (int j = 0; j < 20; ++j) {
       std::size_t i;
@@ -893,8 +883,7 @@ int test_seqwstream_seek(void* data)
       } else {
         /* expect success (sort of) */
         std::wint_t b;
-        int const pre_d = tcmplxAtest_gen_datum(fixt->gen, i, fixt->seed);
-        std::wint_t const d = test_seq_wchar_cast<std::wint_t>(pre_d);
+        std::wint_t const d = caster.index<std::wint_t>(i);
         v.seekg(i);
         bool const bool_v = static_cast<bool>(v);
         if (!bool_v)
@@ -922,6 +911,7 @@ int test_seqwstream_whence(void* data)
   }
   text_complex::access::wisequentialstream v(m);
   reedkiln::cxx_log() << "inspecting until "<< fixt->len << "; ";
+  WideCaster caster(fixt->len, fixt->gen, fixt->seed);
   /* */{
     int j;
     std::size_t i = 0u;
@@ -984,9 +974,7 @@ int test_seqwstream_whence(void* data)
       } else {
         /* expect success (sort of) */
         std::wint_t b;
-        int const pre_d = tcmplxAtest_gen_datum
-          (fixt->gen, landing_i, fixt->seed);
-        std::wint_t const d = test_seq_wchar_cast<std::wint_t>(pre_d);
+        std::wint_t const d = caster.index<std::wint_t>(landing_i);
         v.seekg(dist,dir);
         bool const bool_v = static_cast<bool>(v);
         if (!bool_v)
@@ -1022,6 +1010,7 @@ int test_seqwstream_setbuf(void* data)
   std::vector<wchar_t> buff(static_cast<std::size_t>(buff_size));
   v.rdbuf()->pubsetbuf(buff.data(), static_cast<std::size_t>(buff_size));
   reedkiln::cxx_log() << "inspecting until " << fixt->len;
+  WideCaster caster(fixt->len, fixt->gen, fixt->seed);
   /* */{
     std::size_t tell_next = testfont_rand_size_range(0,fixt->len);
     std::size_t seek_next = testfont_rand_size_range(0,fixt->len);
@@ -1051,8 +1040,7 @@ int test_seqwstream_setbuf(void* data)
         }
       }
       std::wint_t b;
-      int const pre_d = tcmplxAtest_gen_datum(fixt->gen, i, fixt->seed);
-      std::wint_t const d = test_seq_wchar_cast<std::wint_t>(pre_d);
+      std::wint_t const d = caster.index<std::wint_t>(i);
       reedkiln_assert(v.tellg() == i);
       if (!v.get(pre_b)) {
         b = -1;
