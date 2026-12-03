@@ -14,7 +14,12 @@
 #include <cstdlib>
 #include <cstring>
 
-static int test_woff2_cycle(void* data);
+
+namespace tca = text_complex::access;
+
+static int test_woff2_cycle_new(void* data);
+static int test_woff2_cycle_stdnew(void* data);
+static int test_woff2_cycle_unique(void* data);
 static int test_woff2_item(void* data);
 static int test_woff2_tag_toi(void* data);
 static void* test_woff2_null_setup(void* user_data);
@@ -27,7 +32,10 @@ static reedkiln_box const box_woff2 = {
 };
 
 static reedkiln_entry const tests_woff2[] = {
-  {"access/woff2/cycle", test_woff2_cycle, Reedkiln_TODO },
+  {"access/woff2/cycle/new", test_woff2_cycle_new },
+  {"access/woff2/cycle/operator new", test_woff2_cycle_stdnew,
+    0,reedkiln::expect_box<void,reedkiln::cxx_accept<tca::api_exception>>::ptr },
+  {"access/woff2/cycle/unique", test_woff2_cycle_unique },
   {"access/woff2/item", test_woff2_item, 0,&box_woff2 },
   {"access/woff2/tag_toi", test_woff2_tag_toi },
   {nullptr}
@@ -37,21 +45,31 @@ static reedkiln_entry const tests_woff2[] = {
 
 
 
-int test_woff2_cycle(void* data)
+int test_woff2_cycle_new(void* data)
 {
-  std::array<text_complex::access::woff2*,2> ptr = {};
+  std::array<text_complex::access::woff2*,1> ptr = {};
   (void)data;
   ptr[0] = text_complex::access::woff2_new(nullptr);
-  ptr[1] = new text_complex::access::woff2(nullptr);
+  reedkiln_assert(!ptr[0]);
+  text_complex::access::woff2_destroy(ptr[0]);
+  return Reedkiln_OK;
+}
+int test_woff2_cycle_stdnew(void* data)
+{
+  std::array<text_complex::access::woff2*,1> ptr = {};
+  (void)data;
+  ptr[0] = new text_complex::access::woff2(nullptr);
+  reedkiln_assert(!ptr[0]);
+  delete ptr[0];
+  return Reedkiln_NOT_OK;
+}
+int test_woff2_cycle_unique(void* data)
+{
+  std::array<text_complex::access::woff2*,1> ptr = {};
+  (void)data;
   std::unique_ptr<text_complex::access::woff2> ptr2 =
       text_complex::access::woff2_unique(nullptr);
-  reedkiln_assert(ptr[0]);
-  reedkiln_assert(ptr[1]);
-  reedkiln_assert(ptr2.get());
-  reedkiln_assert(ptr[0] != ptr[1]);
-  reedkiln_assert(ptr[0] != ptr2.get());
-  text_complex::access::woff2_destroy(ptr[0]);
-  delete ptr[1];
+  reedkiln_assert(!ptr2.get());
   return Reedkiln_OK;
 }
 
