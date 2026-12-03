@@ -133,13 +133,12 @@ int tcmplxAtest_gen_datum(int n, size_t i, unsigned int seed) {
       unsigned int const addend = (seed&255u);
       unsigned int const factor = ((seed>>8)&255u);
       unsigned int const count = (unsigned int)(i&511u);
-      unsigned int i;
 #if UINT_MAX <= 65535u
       unsigned int x = 0u;
 #else
       unsigned int x = seed>>16u;
 #endif /*UINT_MAX*/
-      for (i = 0; i < count; ++i) {
+      for (unsigned j = 0; j < count; ++j) {
         x = (x*factor)+addend;
       }
       return (unsigned char)(x&255);
