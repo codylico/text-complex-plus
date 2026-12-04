@@ -11,6 +11,7 @@
 #include <array>
 #include <memory>
 #include <locale>
+#include <limits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -61,9 +62,26 @@ class WideCaster
 private:
   using CodeCvt = std::codecvt<wchar_t,char,std::mbstate_t>;
   std::wstring prestore;
+  std::size_t len = 0;
+  std::size_t pos = 0;
+  int gen = tcmplxAtest_Zero;
+  unsigned seed = 1;
 public:
   WideCaster(std::size_t len, int gen, unsigned seed) noexcept
+    : len(len), gen(gen), seed(seed)
   {
+    jump(0);
+  }
+  void hop(std::size_t start)
+  {
+    if (start >= pos && start - pos < prestore.size())
+      return;
+    jump(start);
+  }
+  void jump(std::size_t start)
+  {
+    if (start == std::numeric_limits<std::size_t>::max())
+      return;
     auto& loc = std::locale::classic();
     if (!std::has_facet<CodeCvt>(loc))
     {
@@ -76,16 +94,20 @@ public:
       do_noconv(len, gen, seed);
       return;
     }
+    prestore.clear();
+    pos = start;
+    if (start >= len)
+      return;
     std::string text;
-    text.resize(len);
-    for (std::size_t j = 0; j < len; ++j)
-      text[j] = static_cast<char>(tcmplxAtest_gen_datum(gen, j, seed));
+    text.resize(len - start);
+    for (std::size_t j = 0; j < text.size(); ++j)
+      text[j] = static_cast<char>(tcmplxAtest_gen_datum(gen, j+start, seed));
     // Convert until it stops.
     std::mbstate_t mb = {};
     char const* data_ptr = text.data();
     char const* const data_end = text.data() + text.size();
     bool done = false;
-    for (std::size_t i = 0; i < len; ++i)
+    for (std::size_t i = 0; i < text.size(); ++i)
     {
       if (data_ptr >= data_end || done)
         break;
@@ -101,7 +123,10 @@ public:
   template <typename t>
   t index(std::size_t v) const noexcept
   {
-    return v < prestore.size() ? static_cast<t>(prestore[v]) : static_cast<t>(-1);
+    if (v < pos)
+      return static_cast<t>(-1);
+    std::size_t const local = v - pos;
+    return local < prestore.size() ? static_cast<t>(prestore[local]) : static_cast<t>(-1);
   }
 private:
   void do_noconv(std::size_t len, int gen, unsigned seed)
@@ -109,6 +134,7 @@ private:
     prestore.resize(len);
     for (std::size_t i = 0; i < prestore.size(); ++i)
       prestore[i] = static_cast<wchar_t>(tcmplxAtest_gen_datum(gen, i, seed));
+    pos = 0;
   }
 };
 
@@ -860,6 +886,7 @@ int test_seqwstream_seek(void* data)
         i = 0u;
       else
         i = testfont_rand_size_range(0, 32767);
+      caster.jump(i);
       v.clear();
       if (i > fixt->len) {
         /* expect failure */
@@ -927,15 +954,18 @@ int test_seqwstream_whence(void* data)
       case 0:
         dir = std::ios_base::beg;
         landing_i = (dist < 0) ? fail : static_cast<std::size_t>(dist);
+        caster.jump(landing_i);
         break;
       case 1:
         dir = std::ios_base::cur;
         if (dist < 0) {
           std::size_t pdist = static_cast<std::size_t>(-dist);
           landing_i = (pdist > i) ? fail : i-pdist;
+          caster.jump(landing_i);
         } else {
           std::size_t pdist = static_cast<std::size_t>(dist);
           landing_i = (pdist > fixt->len-i) ? fail : i+pdist;
+          caster.hop(landing_i);
         }
         break;
       default:
@@ -946,6 +976,7 @@ int test_seqwstream_whence(void* data)
           std::size_t pdist = static_cast<std::size_t>(-dist);
           landing_i = (pdist > fixt->len) ? fail : fixt->len-pdist;
         }
+        caster.jump(landing_i);
         break;
       }
       reedkiln::cxx_log() << "whence "<<j<<" ("<<dist<<","<<rir<<") -> "<<landing_i<<"; ";
