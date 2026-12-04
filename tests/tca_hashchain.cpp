@@ -155,7 +155,7 @@ int test_hashchain_addring(void* data)
     }
   }
   /* check the size */{
-    uint32_t const expect_size =
+    unsigned const expect_size =
         (static_cast<unsigned int>(add_count+skip_count) > extent)
       ? extent : add_count+skip_count;
     reedkiln_assert(p->size() == expect_size);
