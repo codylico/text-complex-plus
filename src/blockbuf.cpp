@@ -613,6 +613,7 @@ namespace text_complex {
         for (i = 0u; i < count && chain_ae == api_error::Success; ++i) {
           chain->push_front(s[i], chain_ae);
         }
+        ae = chain_ae;
         return i;
       } else {
         ae = api_error::Init;

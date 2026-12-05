@@ -3,58 +3,44 @@
  */
 #include "testfont.hpp"
 #include "text-complex-plus/access/inscopy.hpp"
-#include "munit-plus/munit.hpp"
+#include "reedkiln/log.h"
+#include "reedkiln/reedkiln.h"
 #include <ostream>
+#include <array>
+#include <string>
 #include <memory>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 
-static MunitPlusResult test_inscopy_cycle
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_inscopy_item
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_inscopy_item_c
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_inscopy_lengthsort
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_inscopy_codesort
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_inscopy_encode
-    (const MunitPlusParameter params[], void* data);
-static void* test_inscopy_setup
-    (const MunitPlusParameter params[], void* user_data);
+namespace tca = text_complex::access;
+
+static int test_inscopy_cycle(void* data);
+static int test_inscopy_item(void* data);
+static int test_inscopy_item_c(void* data);
+static int test_inscopy_lengthsort(void* data);
+static int test_inscopy_codesort(void* data);
+static int test_inscopy_encode(void* data);
+static void* test_inscopy_setup(void* user_data);
 static void test_inscopy_teardown(void* fixture);
 static unsigned long int test_inscopy_rand_length25(void);
 
 
-static MunitPlusTest tests_inscopy[] = {
-  {(char*)"cycle", test_inscopy_cycle,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"item", test_inscopy_item,
-      test_inscopy_setup,test_inscopy_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"item_const", test_inscopy_item_c,
-      test_inscopy_setup,test_inscopy_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"lengthsort", test_inscopy_lengthsort,
-      test_inscopy_setup,test_inscopy_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"codesort", test_inscopy_codesort,
-      test_inscopy_setup,test_inscopy_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"encode", test_inscopy_encode,
-      test_inscopy_setup,test_inscopy_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {nullptr, nullptr, nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,nullptr}
+static reedkiln_box const box_inscopy = {
+  test_inscopy_setup,test_inscopy_teardown
 };
 
-static MunitPlusSuite const suite_inscopy = {
-  (char*)"access/inscopy/", tests_inscopy, nullptr,
-      1, MUNIT_PLUS_SUITE_OPTION_NONE
+static reedkiln_entry const tests_inscopy[] = {
+  {"access/inscopy/cycle", test_inscopy_cycle },
+  {"access/inscopy/item", test_inscopy_item, 0,&box_inscopy },
+  {"access/inscopy/item_const", test_inscopy_item_c, 0,&box_inscopy },
+  {"access/inscopy/lengthsort", test_inscopy_lengthsort, 0,&box_inscopy },
+  {"access/inscopy/codesort", test_inscopy_codesort, 0,&box_inscopy },
+  {"access/inscopy/encode", test_inscopy_encode, 0,&box_inscopy },
+  {nullptr}
 };
+
 
 
 
@@ -69,32 +55,30 @@ unsigned long int test_inscopy_rand_length25(void) {
     : out;
 }
 
-MunitPlusResult test_inscopy_cycle
-  (const MunitPlusParameter params[], void* data)
+int test_inscopy_cycle(void* data)
 {
-  text_complex::access::insert_copy_table* ptr[2];
-  (void)params;
+  std::array<tca::insert_copy_table*,2> ptr = {};
   (void)data;
   std::size_t const t = testfont_rand_size_range(0u,256u);
   ptr[0] = text_complex::access::inscopy_new(t);
   ptr[1] = new text_complex::access::insert_copy_table(t);
   std::unique_ptr<text_complex::access::insert_copy_table> ptr2 =
       text_complex::access::inscopy_unique(t);
-  munit_plus_assert_not_null(ptr[0]);
-  munit_plus_assert_not_null(ptr[1]);
-  munit_plus_assert_not_null(ptr2.get());
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr[1]);
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr2.get());
-  munit_plus_assert_ptr_not_equal(ptr[1],ptr2.get());
+  reedkiln_assert(ptr[0]);
+  reedkiln_assert(ptr[1]);
+  reedkiln_assert(ptr2.get());
+  reedkiln_assert(ptr[0] != ptr[1]);
+  reedkiln_assert(ptr[0] != ptr2.get());
+  reedkiln_assert(ptr[1] != ptr2.get());
   text_complex::access::inscopy_destroy(ptr[0]);
   delete ptr[1];
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-void* test_inscopy_setup(const MunitPlusParameter params[], void* user_data) {
+void* test_inscopy_setup(void* user_data) {
   text_complex::access::insert_copy_preset const t =
       static_cast<text_complex::access::insert_copy_preset>(
-          munit_plus_rand_int_range(0,2)
+          testfont_rand_int_range(0,2)
         );
   std::unique_ptr<text_complex::access::insert_copy_table> p =
     text_complex::access::inscopy_unique();
@@ -102,8 +86,7 @@ void* test_inscopy_setup(const MunitPlusParameter params[], void* user_data) {
     try {
       text_complex::access::inscopy_preset(*p, t);
     } catch (text_complex::access::api_exception const& ae) {
-      munit_plus_logf(MUNIT_PLUS_LOG_WARNING, "setup api_exception: \"%s\"",
-        ae.what());
+      reedkiln::cxx_log() << "setup api_exception: \"" << ae.what() << "\"";
       p.reset(nullptr);
     }
   }
@@ -117,18 +100,16 @@ void test_inscopy_teardown(void* fixture) {
   return;
 }
 
-MunitPlusResult test_inscopy_item
-  (const MunitPlusParameter params[], void* data)
+int test_inscopy_item(void* data)
 {
   text_complex::access::insert_copy_table* const p =
     static_cast<text_complex::access::insert_copy_table*>(data);
   text_complex::access::insert_copy_table const* const p_c = p;
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* consistency check */{
     std::size_t const i = testfont_rand_size_range(0,p->size());
-    munit_plus_assert_ptr_equal(&(*p)[i], &(*p_c)[i]);
+    reedkiln_assert(&(*p)[i] == &(*p_c)[i]);
   }
   switch (p->size()) {
   case 286: /* Deflate */
@@ -136,177 +117,151 @@ MunitPlusResult test_inscopy_item
       /* test literals */{
         std::size_t const i = testfont_rand_size_range(0,255);
         struct text_complex::access::insert_copy_row& row = (*p)[i];
-        munit_plus_assert_op
-          (row.type, ==, text_complex::access::insert_copy_type::Literal);
-        munit_plus_assert_size(row.code, ==, i);
+        reedkiln_assert(row.type == text_complex::access::insert_copy_type::Literal);
+        reedkiln_assert(row.code == i);
       }
       /* test stop */{
         struct text_complex::access::insert_copy_row& row = (*p)[256];
-        munit_plus_assert_op
-          (row.type, ==, text_complex::access::insert_copy_type::Stop);
-        munit_plus_assert_ushort(row.code, ==, 256u);
+        reedkiln_assert(row.type == text_complex::access::insert_copy_type::Stop);
+        reedkiln_assert(row.code == 256u);
       }
       /* test length */{
         std::size_t i = testfont_rand_size_range(257,285);
         struct text_complex::access::insert_copy_row& row = (*p)[i];
-        munit_plus_assert_uchar
-          ( static_cast<unsigned char>(row.type)&127u, ==,
+        reedkiln_assert
+          ( (static_cast<unsigned char>(row.type)&127u) ==
             static_cast<unsigned char>(
               text_complex::access::insert_copy_type::Copy
             ));
-        munit_plus_assert_size(row.code, ==, i);
-        munit_plus_assert_uint(row.insert_bits, <=, 5);
-        munit_plus_logf(MUNIT_PLUS_LOG_DEBUG, "[%u] = {bits: %u, first: %u}",
-          static_cast<unsigned int>(i),
-          row.insert_bits, row.insert_first);
+        reedkiln_assert(row.code == i);
+        reedkiln_assert(row.insert_bits <= 5);
+        reedkiln::cxx_log() << "; ["<<i<<"]={"
+          << row.insert_bits << " *" << row.insert_first <<"}";
       }
     }break;
   case 704: /* Brotli Insert-Copy */
     {
       std::size_t i = testfont_rand_size_range(0,703);
       struct text_complex::access::insert_copy_row& row = (*p)[i];
-      munit_plus_assert_size(row.code, ==, i);
-      munit_plus_assert_int(row.zero_distance_tf, ==, i<128);
-      munit_plus_assert_op
-        (row.type, ==, text_complex::access::insert_copy_type::InsertCopy);
-      munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-        "[%u] = {bits: %u, first: %u, copy_bits: %u, copy_first: %u}",
-        static_cast<unsigned int>(i),
-        row.insert_bits, row.insert_first,
-        row.copy_bits, row.copy_first);
+      reedkiln_assert(row.code == i);
+      reedkiln_assert(row.zero_distance_tf == i<128);
+      reedkiln_assert(row.type == tca::insert_copy_type::InsertCopy);
+      reedkiln::cxx_log() << "; ["<<i<<"]={"
+        <<row.insert_bits<<"*"<<row.insert_first<<","
+        <<row.copy_bits<<"*"<<row.copy_first<<"}";
     }break;
   case 26: /* Brotli Block Count */
     {
       std::size_t i = testfont_rand_size_range(0,25);
       struct text_complex::access::insert_copy_row& row = (*p)[i];
-      munit_plus_assert_op
-        (row.type, ==, text_complex::access::insert_copy_type::BlockCount);
-      munit_plus_assert_size(row.code, ==, i);
-      munit_plus_assert_uint(row.insert_bits, <=, 24);
-      munit_plus_logf(MUNIT_PLUS_LOG_DEBUG, "[%u] = {bits: %u, first: %u}",
-        static_cast<unsigned int>(i),
-        row.insert_bits, row.insert_first);
+      reedkiln_assert(row.type == tca::insert_copy_type::BlockCount);
+      reedkiln_assert(row.code == i);
+      reedkiln_assert(row.insert_bits <= 24);
+      reedkiln::cxx_log() << "; ["<<i<<"]={"
+        <<row.insert_bits<<"*"<<row.insert_first<<"}";
     }break;
   default:
-    munit_plus_errorf(
-      "Unexpected table length %" MUNIT_PLUS_SIZE_MODIFIER "u.",
-      p->size()
-      );
+    reedkiln::cxx_log() << "Unexpected table length "<<p->size()<<".";
+    reedkiln_fail();
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_inscopy_item_c
-  (const MunitPlusParameter params[], void* data)
+int test_inscopy_item_c(void* data)
 {
   text_complex::access::insert_copy_table const* const p =
     static_cast<text_complex::access::insert_copy_table*>(data);
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   switch (p->size()) {
   case 286: /* Deflate */
     {
       /* test literals */{
         struct text_complex::access::insert_copy_row const& row =
           (*p)[testfont_rand_size_range(0,255)];
-        munit_plus_assert_op
-          (row.type, ==, text_complex::access::insert_copy_type::Literal);
+        reedkiln_assert(row.type == text_complex::access::insert_copy_type::Literal);
       }
       /* test stop */{
         struct text_complex::access::insert_copy_row const& row = (*p)[256];
-        munit_plus_assert_op
-          (row.type, ==, text_complex::access::insert_copy_type::Stop);
+        reedkiln_assert(row.type == tca::insert_copy_type::Stop);
       }
       /* test length */{
         std::size_t i = testfont_rand_size_range(257,285);
         struct text_complex::access::insert_copy_row const& row = (*p)[i];
-        munit_plus_assert_op
-          ( static_cast<unsigned char>(row.type)&127, ==,
+        reedkiln_assert
+          ( (static_cast<unsigned char>(row.type)&127) ==
             static_cast<unsigned char>(
                 text_complex::access::insert_copy_type::Copy
             ));
-        munit_plus_assert_uint(row.insert_bits, <=, 5);
-        munit_plus_logf(MUNIT_PLUS_LOG_DEBUG, "[%u] = {bits: %u, first: %u}",
-          static_cast<unsigned int>(i),
-          row.insert_bits, row.insert_first);
+        reedkiln_assert(row.insert_bits <= 5);
+        reedkiln::cxx_log() << "; ["<<i<<"]={"
+          << row.insert_bits << " *" << row.insert_first <<"}";
       }
     }break;
   case 704: /* Brotli Insert-Copy */
     {
       std::size_t i = testfont_rand_size_range(0,703);
       struct text_complex::access::insert_copy_row const& row = (*p)[i];
-      munit_plus_assert_int(row.zero_distance_tf, ==, i<128);
-      munit_plus_assert_op
-        (row.type, ==, text_complex::access::insert_copy_type::InsertCopy);
-      munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-        "[%u] = {bits: %u, first: %u, copy_bits: %u, copy_first: %u}",
-        static_cast<unsigned int>(i),
-        row.insert_bits, row.insert_first,
-        row.copy_bits, row.copy_first);
+      reedkiln_assert(row.zero_distance_tf == i<128);
+      reedkiln_assert(row.type == tca::insert_copy_type::InsertCopy);
+      reedkiln::cxx_log() << "; ["<<i<<"]={"
+        <<row.insert_bits<<"*"<<row.insert_first<<","
+        <<row.copy_bits<<"*"<<row.copy_first<<"}";
     }break;
   case 26: /* Brotli Block Count */
     {
       std::size_t i = testfont_rand_size_range(0,25);
       struct text_complex::access::insert_copy_row const& row = (*p)[i];
-      munit_plus_assert_op
-        (row.type, ==, text_complex::access::insert_copy_type::BlockCount);
-      munit_plus_assert_size(row.code, ==, i);
-      munit_plus_assert_uint(row.insert_bits, <=, 24);
-      munit_plus_logf(MUNIT_PLUS_LOG_DEBUG, "[%u] = {bits: %u, first: %u}",
-        static_cast<unsigned int>(i),
-        row.insert_bits, row.insert_first);
+      reedkiln_assert(row.type == tca::insert_copy_type::BlockCount);
+      reedkiln_assert(row.code == i);
+      reedkiln_assert(row.insert_bits <= 24);
+      reedkiln::cxx_log() << "; ["<<i<<"]={"
+        <<row.insert_bits<<"*"<<row.insert_first<<"}";
     }break;
   default:
-    munit_plus_errorf(
-      "Unexpected table length %" MUNIT_PLUS_SIZE_MODIFIER "u.",
-      p->size()
-      );
+    reedkiln::cxx_log() << "Unexpected table length "<<p->size()<<".";
+    reedkiln_fail();
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_inscopy_codesort
-    (const MunitPlusParameter params[], void* data)
+int test_inscopy_codesort(void* data)
 {
   text_complex::access::insert_copy_table* const p =
     static_cast<text_complex::access::insert_copy_table*>(data);
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* run code-sort */{
 #if !(defined TextComplexAccessP_NO_EXCEPT)
     text_complex::access::inscopy_codesort(*p);
 #else
     text_complex::access::api_error ae;
     text_complex::access::inscopy_codesort(*p, ae);
-    munit_plus_assert_int(ae,==,text_complex::access::api_error::Success);
+    reedkiln_assert(ae == tca::api_error::Success);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
   }
   /* inspect */if (p->size() >= 2) {
     size_t i = testfont_rand_size_range(0,p->size()-2);
     text_complex::access::insert_copy_row const& first = (*p)[i];
     text_complex::access::insert_copy_row const& second = (*p)[i+1];
-    munit_plus_assert_uint(first.code, <, second.code);
+    reedkiln_assert(first.code < second.code);
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_inscopy_lengthsort
-    (const MunitPlusParameter params[], void* data)
+int test_inscopy_lengthsort(void* data)
 {
   text_complex::access::insert_copy_table* const p =
     static_cast<text_complex::access::insert_copy_table*>(data);
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* run length-sort */{
 #if !(defined TextComplexAccessP_NO_EXCEPT)
     text_complex::access::inscopy_lengthsort(*p);
 #else
     text_complex::access::api_error ae;
     text_complex::access::inscopy_lengthsort(*p, ae);
-    munit_plus_assert_int(ae,==,text_complex::access::api_error::Success);
+    reedkiln_assert(ae == tca::api_error::Success);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
   }
   /* inspect */if (p->size() >= 2) {
@@ -314,19 +269,42 @@ MunitPlusResult test_inscopy_lengthsort
     text_complex::access::insert_copy_row const& first = (*p)[i];
     text_complex::access::insert_copy_row const& second = (*p)[i+1];
     if (first.zero_distance_tf != second.zero_distance_tf) {
-      munit_plus_assert_false(first.zero_distance_tf);
-      munit_plus_assert_true(second.zero_distance_tf);
+      reedkiln_assert(!first.zero_distance_tf);
+      reedkiln_assert(second.zero_distance_tf);
     } else if (first.insert_first != second.insert_first) {
-      munit_plus_assert_uint(first.insert_first, <, second.insert_first);
+      reedkiln_assert(first.insert_first < second.insert_first);
     } else {
-      munit_plus_assert_uint(first.copy_first, <=, second.copy_first);
+      reedkiln_assert(first.copy_first <= second.copy_first);
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_inscopy_encode
-    (const MunitPlusParameter params[], void* data)
+struct InsCopyInput
+{
+  unsigned long int ins_len;
+  unsigned long int cpy_len;
+  bool zero_dist;
+  std::string text() const
+  {
+    return "(i "+std::to_string(ins_len)+" c "+std::to_string(cpy_len)
+      +(zero_dist?" z":"")+std::string(")");
+  }
+};
+
+static std::string describe_row(InsCopyInput const& input, tca::insert_copy_row const& row, bool with_insert = false)
+{
+  unsigned long int const ins_extra = input.ins_len - row.insert_first;
+  unsigned long int const cpy_extra = input.cpy_len - row.copy_first;
+  std::string pre_out = "<"+std::to_string(row.code)+", ";
+  if (with_insert)
+    pre_out += (std::to_string(ins_extra)+":"+std::to_string(row.insert_bits));
+  return pre_out
+    +", "+std::to_string(cpy_extra)+":"+std::to_string(row.copy_bits)
+    +(row.zero_distance_tf?" z>":">");
+}
+
+int test_inscopy_encode(void* data)
 {
   /*
    * DEFLATE insert max: 258
@@ -338,52 +316,45 @@ MunitPlusResult test_inscopy_encode
   text_complex::access::insert_copy_table* const p =
     static_cast<text_complex::access::insert_copy_table*>(data);
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* run length-sort */{
     text_complex::access::api_error ae;
     text_complex::access::inscopy_lengthsort(*p, ae);
     if (ae != text_complex::access::api_error::Success)
-      return MUNIT_PLUS_SKIP;
+      return Reedkiln_IGNORE;
   }
   switch (p->size()) {
   case 704: /* Brotli insert-copy pairs */{
       unsigned long int const ins_len = test_inscopy_rand_length25();
       unsigned long int const cpy_len = test_inscopy_rand_length25();
-      bool const zero_dist = (munit_plus_rand_int_range(0,1) != 0);
+      bool const zero_dist = (testfont_rand_int_range(0,1) != 0);
       bool const expect_success =
         (ins_len <= 16799809ul && cpy_len >= 2 && cpy_len <= 16779333ul);
       std::size_t encode_index =
         text_complex::access::inscopy_encode(*p, ins_len, cpy_len, zero_dist);
       if ((encode_index == not_found) && zero_dist) {
-        munit_plus_log
-            (MUNIT_PLUS_LOG_DEBUG, "Retrying without zero distance.");
+        reedkiln::cxx_log() << "Retrying without zero distance";
         encode_index =
           text_complex::access::inscopy_encode(*p, ins_len, cpy_len);
       }
+      InsCopyInput input{ins_len, cpy_len, zero_dist};
       if ((encode_index != not_found) == expect_success) {
         if (expect_success) {
           text_complex::access::insert_copy_row const& row =
             (*p)[encode_index];
           unsigned long int const ins_extra = ins_len - row.insert_first;
           unsigned long int const cpy_extra = cpy_len - row.copy_first;
-          munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-            "Encode (insert: %lu, copy: %lu, zero: %s) as "
-            "<%u, %lu:%u, %lu:%u (zero: %s)>",
-            ins_len, cpy_len, zero_dist?"true":"false",
-            row.code, ins_extra, row.insert_bits, cpy_extra, row.copy_bits,
-            row.zero_distance_tf?"true":"false");
+          reedkiln::cxx_log() << "; Encode "
+            << input.text() << " as " << describe_row(input, row, true);
         } else {
-          munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-            "Encode (insert: %lu, copy: %lu, zero: %s) properly rejected.",
-            ins_len, cpy_len, zero_dist?"true":"false");
+          reedkiln::cxx_log() << "; Encode " << input.text()
+            << " properly rejected.";
         }
       } else {
-        munit_plus_errorf(
-          "Table row %" MUNIT_PLUS_SIZE_MODIFIER "u selected for "
-          "%s configuration (insert: %lu, copy: %lu, zero: %s).",
-          encode_index, (expect_success?"valid":"impossible"),
-          ins_len, cpy_len, zero_dist?"true":"false");
+        reedkiln::cxx_log() << "Table row "<<encode_index
+          <<" selected for "<<(expect_success?"valid":"impossible")
+          <<" configuration "<<input.text()<<".";
+        reedkiln_fail();
       }
     }break;
   case 286: /* DEFLATE */{
@@ -391,23 +362,21 @@ MunitPlusResult test_inscopy_encode
       bool const expect_success = (cpy_len >= 3 && cpy_len <= 258);
       std::size_t const encode_index =
         text_complex::access::inscopy_encode(*p, 0u, cpy_len);
+      InsCopyInput input{0, cpy_len};
       if ((encode_index != not_found) == expect_success) {
         if (expect_success) {
           text_complex::access::insert_copy_row const& row =
             (*p)[encode_index];
           unsigned long int const cpy_extra = cpy_len - row.copy_first;
-          munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-            "Encode (copy: %lu) as <%u, %lu:%u>",
-            cpy_len, row.code, cpy_extra, row.copy_bits);
+          reedkiln::cxx_log() << "Encode (copy: "<<cpy_len<< ") as "<<describe_row(input, row);
         } else {
-          munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-            "Encode (copy: %lu) properly rejected.", cpy_len);
+          reedkiln::cxx_log() << "Encode (copy: "<<cpy_len<<") properly rejected.";
         }
       } else {
-        munit_plus_errorf("Table row %" MUNIT_PLUS_SIZE_MODIFIER
-          "u selected for "
-          "%s configuration (copy: %lu).",
-          encode_index, (expect_success?"valid":"impossible"), cpy_len);
+        reedkiln::cxx_log() << "Table row "<<encode_index
+          <<" selected for "<<(expect_success?"valid":"impossible")
+          <<" configuration "<<input.text()<<".";
+        reedkiln_fail();
       }
     }break;
   case 26: /* Brotli block counts */{
@@ -415,31 +384,29 @@ MunitPlusResult test_inscopy_encode
       bool const expect_success = (block_len >= 1 && block_len <= 16793840ul);
       std::size_t const encode_index =
         text_complex::access::inscopy_encode(*p, block_len, 0u);
+      InsCopyInput input{block_len};
       if ((encode_index != not_found) == expect_success) {
         if (expect_success) {
           text_complex::access::insert_copy_row const& row = (*p)[encode_index];
           unsigned long int const block_extra = block_len - row.insert_first;
-          munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-            "Encode (block-count: %lu) as <%u, %lu:%u>",
-            block_len, row.code, block_extra, row.insert_bits);
+          reedkiln::cxx_log() << "Encode (block-count: " << block_len << ") as " << describe_row(input, row, true);
         } else {
-          munit_plus_logf(MUNIT_PLUS_LOG_DEBUG,
-            "Encode (block-count: %lu) properly rejected.", block_len);
+          reedkiln::cxx_log() << "Encode (block-count: "<<block_len<<") properly rejected.";
         }
       } else {
-        munit_plus_errorf("Table row %" MUNIT_PLUS_SIZE_MODIFIER
-          "u selected for "
-          "%s configuration (block-count: %lu).",
-          encode_index, (expect_success?"valid":"impossible"), block_len);
+        reedkiln::cxx_log() << "Table row "<<encode_index
+          <<" selected for "<<(expect_success?"valid":"impossible")
+          <<" configuration (block-count: "<<block_len<<").";
+        reedkiln_fail();
       }
     }break;
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
 
 
 
 int main(int argc, char **argv) {
-  return munit_plus_suite_main(&suite_inscopy, nullptr, argc, argv);
+  return reedkiln_main(tests_inscopy, argc, argv, nullptr);
 }

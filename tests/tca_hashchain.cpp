@@ -3,103 +3,78 @@
  */
 #include "testfont.hpp"
 #include "text-complex-plus/access/hashchain.hpp"
-#include "munit-plus/munit.hpp"
+#include "reedkiln/reedkiln.h"
+#include <array>
 #include <memory>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 
-static MunitPlusResult test_hashchain_cycle
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_hashchain_item
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_hashchain_add
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_hashchain_addring
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_hashchain_find
-    (const MunitPlusParameter params[], void* data);
-static void* test_hashchain_setupsmall
-    (const MunitPlusParameter params[], void* user_data);
-static void* test_hashchain_setup
-    (const MunitPlusParameter params[], void* user_data);
+namespace tca = text_complex::access;
+
+static int test_hashchain_cycle(void* data);
+static int test_hashchain_add(void* data);
+static int test_hashchain_addring(void* data);
+static int test_hashchain_find(void* data);
+static void* test_hashchain_setupsmall(void* user_data);
+static void* test_hashchain_setup(void* user_data);
 static void test_hashchain_teardown(void* fixture);
 
 
-static MunitPlusTest tests_hashchain[] = {
-  {(char*)"cycle", test_hashchain_cycle,
-      nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"item", test_hashchain_item,
-      test_hashchain_setup,test_hashchain_teardown,MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"add", test_hashchain_add,
-      test_hashchain_setup,test_hashchain_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"add/ring", test_hashchain_addring,
-      test_hashchain_setupsmall,test_hashchain_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {(char*)"find", test_hashchain_find,
-      test_hashchain_setupsmall,test_hashchain_teardown,
-      MUNIT_PLUS_TEST_OPTION_NONE,
-      nullptr},
-  {nullptr, nullptr, nullptr,nullptr,MUNIT_PLUS_TEST_OPTION_NONE,nullptr}
+static reedkiln_box const box_hashchain = {
+  test_hashchain_setup,test_hashchain_teardown
+};
+static reedkiln_box const box_hashchain_small = {
+  test_hashchain_setupsmall,test_hashchain_teardown
 };
 
-static MunitPlusSuite const suite_hashchain = {
-  (char*)"access/hashchain/", tests_hashchain, nullptr,
-      1, MUNIT_PLUS_SUITE_OPTION_NONE
+static reedkiln_entry const tests_hashchain[] = {
+  {"access/hashchain/cycle", test_hashchain_cycle },
+  {"access/hashchain/add", test_hashchain_add, 0, &box_hashchain },
+  {"access/hashchain/add/ring", test_hashchain_addring, 0,&box_hashchain_small },
+  {"access/hashchain/find", test_hashchain_find, 0,&box_hashchain_small },
+  {nullptr}
 };
 
 
 
 
-MunitPlusResult test_hashchain_cycle
-  (const MunitPlusParameter params[], void* data)
+
+int test_hashchain_cycle(void* data)
 {
-  uint32_t const num =
-    static_cast<uint32_t>(munit_plus_rand_int_range(128,16777216));
-  size_t const len =
-    static_cast<size_t>(munit_plus_rand_int_range(1,128));
-  text_complex::access::hash_chain* ptr[2];
-  (void)params;
+  unsigned const num = testfont_rand_uint_range(128,16777216);
+  size_t const len = testfont_rand_size_range(1, 128);
+  std::array<text_complex::access::hash_chain*,2> ptr = {};
   (void)data;
   ptr[0] = text_complex::access::hashchain_new(num, len);
   ptr[1] = new text_complex::access::hash_chain(num, len);
   std::unique_ptr<text_complex::access::hash_chain> ptr2 =
       text_complex::access::hashchain_unique(num, len);
-  munit_plus_assert_not_null(ptr[0]);
-  munit_plus_assert_not_null(ptr[1]);
-  munit_plus_assert_not_null(ptr2.get());
-  munit_plus_assert_uint32(ptr[0]->extent(),==,num);
-  munit_plus_assert_uint32(ptr[1]->extent(),==,num);
-  munit_plus_assert_uint32(ptr2->extent(),==,num);
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr[1]);
-  munit_plus_assert_ptr_not_equal(ptr[0],ptr2.get());
-  munit_plus_assert_ptr_not_equal(ptr[1],ptr2.get());
+  reedkiln_assert(ptr[0]);
+  reedkiln_assert(ptr[1]);
+  reedkiln_assert(ptr2.get());
+  reedkiln_assert(ptr[0]->extent() == num);
+  reedkiln_assert(ptr[1]->extent() == num);
+  reedkiln_assert(ptr2->extent() == num);
+  reedkiln_assert(ptr[0] != ptr[1]);
+  reedkiln_assert(ptr[0] != ptr2.get());
+  reedkiln_assert(ptr[1] != ptr2.get());
   text_complex::access::hashchain_destroy(ptr[0]);
   delete ptr[1];
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-void* test_hashchain_setup(const MunitPlusParameter params[], void* user_data) {
-  uint32_t const num =
-    static_cast<uint32_t>(munit_plus_rand_int_range(128,16777216));
-  size_t const len =
-    static_cast<size_t>(munit_plus_rand_int_range(1,128));
+void* test_hashchain_setup(void* user_data) {
+  unsigned const num = testfont_rand_uint_range(128,16777216);
+  size_t const len = testfont_rand_size_range(1, 128);
   return text_complex::access::hashchain_new(num, len);
 }
 
-void* test_hashchain_setupsmall
-    (const MunitPlusParameter params[], void* user_data)
+void* test_hashchain_setupsmall(void* user_data)
 {
-  uint32_t const num =
-    static_cast<uint32_t>(munit_plus_rand_int_range(128,512));
-  size_t const len =
-    static_cast<size_t>(munit_plus_rand_int_range(1,16));
+  unsigned const num = testfont_rand_uint_range(128, 512);
+  size_t const len = testfont_rand_size_range(1,16);
   return text_complex::access::hashchain_new(num, len);
 }
 
@@ -110,166 +85,140 @@ void test_hashchain_teardown(void* fixture) {
   return;
 }
 
-MunitPlusResult test_hashchain_item
-  (const MunitPlusParameter params[], void* data)
-{
-  text_complex::access::hash_chain* const p =
-    static_cast<text_complex::access::hash_chain*>(data);
-  text_complex::access::hash_chain const* const p_c = p;
-  if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
-  return MUNIT_PLUS_OK;
-}
 
-MunitPlusResult test_hashchain_add
-  (const MunitPlusParameter params[], void* data)
+int test_hashchain_add(void* data)
 {
   text_complex::access::hash_chain* const p =
     static_cast<text_complex::access::hash_chain*>(data);
-  int const add_count = munit_plus_rand_int_range(1,64);
-  unsigned char buf[64];
+  int const add_count = testfont_rand_int_range(1,64);
+  std::array<unsigned char,64> buf = {};
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* fill the buffer */{
-    munit_plus_rand_memory(add_count, static_cast<munit_plus_uint8_t*>(buf));
+    reedkiln_memrand(buf.data(), add_count);
   }
   /* add the items */{
-    int i;
-    for (i = 0; i < add_count; ++i) {
+    for (int i = 0; i < add_count; ++i) {
 #if !(defined TextComplexAccessP_NO_EXCEPT)
       p->push_front(buf[i]);
 #else
       text_complex::access::api_error ae;
       p->push_front(buf[i], ae);
-      munit_plus_assert_op(ae,==,text_complex::access::api_error::Success);
+      reedkiln_assert(ae == tca::api_error::Success);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
     }
   }
   /* check the size */{
-    munit_plus_assert_uint32(p->size(), ==, add_count);
+    reedkiln_assert(p->size() == add_count);
   }
   /* check the stored bytes */{
-    int j;
-    for (j = 0; j < add_count; ++j) {
+    for (int j = 0; j < add_count; ++j) {
       int const i = add_count-j-1;
 #if !(defined TextComplexAccessP_NO_EXCEPT)
-      munit_plus_assert_uchar(p->at(i),==,buf[j]);
+      reedkiln_assert(p->at(i) == buf[j]);
 #else
-      munit_plus_assert_uchar((*p)[i],==,buf[j]);
+      reedkiln_assert((*p)[i] == buf[j]);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_hashchain_addring
-  (const MunitPlusParameter params[], void* data)
+int test_hashchain_addring(void* data)
 {
   text_complex::access::hash_chain* const p =
     static_cast<text_complex::access::hash_chain*>(data);
-  int const add_count = munit_plus_rand_int_range(1,64);
-  uint32_t const extent = p->extent();
-  uint32_t const skip_count = extent - munit_plus_rand_int_range(1,64);
-  unsigned char buf[64];
+  int const add_count = testfont_rand_int_range(1,64);
+  unsigned const extent = p->extent();
+  unsigned const skip_count = extent - testfont_rand_int_range(1,64);
+  std::array<unsigned char,64> buf = {};
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* fill the buffer */{
-    munit_plus_rand_memory(add_count, static_cast<munit_plus_uint8_t*>(buf));
+    reedkiln_memrand(buf.data(), add_count);
   }
   /* skip some items */{
-    uint32_t i;
-    for (i = 0; i < skip_count; ++i) {
+    for (unsigned i = 0; i < skip_count; ++i) {
       text_complex::access::api_error ae;
-      p->push_front(static_cast<unsigned int>(i)&255u, ae);
+      p->push_front(i&255u, ae);
     }
   }
   /* add the items */{
-    int i;
-    for (i = 0; i < add_count; ++i) {
+    for (int i = 0; i < add_count; ++i) {
 #if !(defined TextComplexAccessP_NO_EXCEPT)
       p->push_front(buf[i]);
 #else
       text_complex::access::api_error ae;
       p->push_front(buf[i], ae);
-      munit_plus_assert_op(ae,==,text_complex::access::api_error::Success);
+      reedkiln_assert(ae == tca::api_error::Success);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
     }
   }
   /* check the size */{
-    uint32_t const expect_size =
+    unsigned const expect_size =
         (static_cast<unsigned int>(add_count+skip_count) > extent)
       ? extent : add_count+skip_count;
-    munit_plus_assert_uint32(p->size(), ==, expect_size);
+    reedkiln_assert(p->size() == expect_size);
   }
   /* check the stored bytes */{
-    int j;
-    for (j = 0; j < add_count; ++j) {
-      int const i = add_count-j-1;
+    for (unsigned j = 0; j < add_count; ++j) {
+      unsigned const i = add_count-j-1;
 #if !(defined TextComplexAccessP_NO_EXCEPT)
-      munit_plus_assert_uchar(p->at(i),==,buf[j]);
+      reedkiln_assert(p->at(i) == buf[j]);
 #else
-      munit_plus_assert_uchar((*p)[i],==,buf[j]);
+      reedkiln_assert((*p)[i] == buf[j]);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_hashchain_find
-  (const MunitPlusParameter params[], void* data)
+int test_hashchain_find(void* data)
 {
   text_complex::access::hash_chain* const p =
     static_cast<text_complex::access::hash_chain*>(data);
-  int const add_count = munit_plus_rand_int_range(3,64);
-  unsigned int seed = munit_plus_rand_int_range(1,255);
-  std::uint32_t const extent = p->extent();
-  std::uint32_t const skip_count = extent - munit_plus_rand_int_range(1,64);
-  unsigned char buf[64];
+  unsigned const add_count = testfont_rand_uint_range(3,64);
+  unsigned int seed = testfont_rand_uint_range(1,255);
+  unsigned const extent = p->extent();
+  unsigned const skip_count = extent - testfont_rand_uint_range(1,64);
+  std::array<unsigned char,64> buf = {};
   if (p == nullptr)
-    return MUNIT_PLUS_SKIP;
-  (void)params;
+    return Reedkiln_IGNORE;
   /* fill the buffer */{
-    int i;
-    for (i = 0; i < add_count; ++i) {
+    for (int i = 0; i < add_count; ++i) {
       buf[i] = static_cast<unsigned char>(seed++);
     }
   }
   /* skip some items */{
-    std::uint32_t i;
-    for (i = 0; i < skip_count; ++i) {
+    for (unsigned i = 0; i < skip_count; ++i) {
       text_complex::access::api_error ae;
       p->push_front(0u, ae);
     }
   }
   /* add the items */{
-    int i;
-    for (i = 0; i < add_count; ++i) {
+    for (unsigned i = 0; i < add_count; ++i) {
 #if !(defined TextComplexAccessP_NO_EXCEPT)
       p->push_front(buf[i]);
 #else
       text_complex::access::api_error ae;
       p->push_front(buf[i], ae);
-      munit_plus_assert_op(ae,==,text_complex::access::api_error::Success);
+      reedkiln_assert(ae == tca::api_error::Success);
 #endif /*TextComplexAccessP_NO_EXCEPT*/
     }
   }
   /* search for the stored bytes */{
-    int j;
-    for (j = 0; j < add_count-2; ++j) {
-      std::uint32_t const i = add_count-j-1;
-      std::uint32_t const k = p->find(buf+j);
-      if (k == static_cast<std::uint32_t>(-1) && j < add_count-3)
+    for (unsigned j = 0; j < add_count-2; ++j) {
+      unsigned const i = add_count-j-1;
+      unsigned const k = p->find(&buf[j]);
+      if (k == static_cast<unsigned>(-1) && j < add_count-3)
         continue;
-      munit_plus_assert_uint32(k, ==, i);
+      reedkiln_assert(k == i);
     }
   }
-  return MUNIT_PLUS_OK;
+  return Reedkiln_OK;
 }
 
 
 int main(int argc, char **argv) {
-  return munit_plus_suite_main(&suite_hashchain, nullptr, argc, argv);
+  return reedkiln_main(tests_hashchain, argc, argv, nullptr);
 }

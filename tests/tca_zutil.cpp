@@ -1,27 +1,22 @@
 
+#include "testfont.hpp"
 #include "text-complex-plus/access/zutil.hpp"
-#include "munit-plus/munit.hpp"
+#include "reedkiln/reedkiln.h"
 #include <vector>
+#include <array>
 #include <cstddef>
 
 
 
-static MunitPlusResult test_zutil_adler32
-    (const MunitPlusParameter params[], void* data);
-static MunitPlusResult test_zutil_adler32_long
-    (const MunitPlusParameter params[], void* data);
+static int test_zutil_adler32(void* data);
+static int test_zutil_adler32_long(void* data);
 
-static MunitPlusTest tests_zutil[] = {
-  {(char*)"adler32", test_zutil_adler32, nullptr,nullptr,
-    MUNIT_PLUS_TEST_OPTION_NONE,nullptr},
-  {(char*)"adler32/long", test_zutil_adler32_long, nullptr,nullptr,
-    MUNIT_PLUS_TEST_OPTION_NONE,nullptr},
-  {nullptr, nullptr, nullptr,nullptr, MUNIT_PLUS_TEST_OPTION_NONE,nullptr}
+static reedkiln_entry const tests_zutil[] = {
+  {"access/zutil/adler32", test_zutil_adler32 },
+  {"access/zutil/adler32/long", test_zutil_adler32_long },
+  {nullptr}
 };
 
-static MunitPlusSuite const suite_zutil = {
-  (char*)"access/zutil/", tests_zutil, nullptr, 1, MUNIT_PLUS_SUITE_OPTION_NONE
-};
 
 
 static
@@ -44,50 +39,45 @@ unsigned long int test_adler32(unsigned char* b, std::size_t n) {
 
 
 
-MunitPlusResult test_zutil_adler32
-  (const MunitPlusParameter params[], void* data)
+int test_zutil_adler32(void* data)
 {
-  unsigned char buf[256];
-  std::size_t const len = munit_plus_rand_int_range(0,256);
-  unsigned long int checksums[2];
-  (void)params;
+  std::array<unsigned char,256> buf = {};
+  std::size_t const len = testfont_rand_size_range(0,256);
+  std::array<unsigned long int,2> checksums = {};
   (void)data;
-  munit_plus_rand_memory(len, static_cast<munit_plus_uint8_t*>(buf));
-  checksums[0] = test_adler32(buf, len);
-  checksums[1] = text_complex::access::zutil_adler32(len, buf);
-  munit_plus_assert_ulong(checksums[1], ==, checksums[0]);
-  return MUNIT_PLUS_OK;
+  reedkiln_memrand(buf.data(), len);
+  checksums[0] = test_adler32(buf.data(), len);
+  checksums[1] = text_complex::access::zutil_adler32(len, buf.data());
+  reedkiln_assert(checksums[1] == checksums[0]);
+  return Reedkiln_OK;
 }
 
-MunitPlusResult test_zutil_adler32_long
-  (const MunitPlusParameter params[], void* data)
+int test_zutil_adler32_long(void* data)
 {
   std::vector<unsigned char> buf;
-  std::size_t const len = munit_plus_rand_int_range(0,32767);
-  unsigned long int checksums[3];
-  (void)params;
+  std::size_t const len = testfont_rand_size_range(0,32767);
+  std::array<unsigned long int,3> checksums = {};
   (void)data;
   buf.resize(len);
-  munit_plus_rand_memory(len, static_cast<munit_plus_uint8_t*>(&buf[0]));
+  reedkiln_memrand(buf.data(), len);
   checksums[0] = test_adler32(&buf[0], len);
   checksums[1] = text_complex::access::zutil_adler32(len, &buf[0]);
   /* compute by parts */{
-    std::size_t i;
     text_complex::access::uint32 chk = 1;
-    for (i = 0; i < len; i += 200) {
+    for (std::size_t i = 0; i < len; i += 200) {
       std::size_t const part_len = (len-i > 200) ? 200 : len-i;
       chk = text_complex::access::zutil_adler32(part_len, &buf[i], chk);
     } 
     checksums[2] = chk;
   }
-  munit_plus_assert_ulong(checksums[1], ==, checksums[0]);
-  munit_plus_assert_ulong(checksums[2], ==, checksums[0]);
-  return MUNIT_PLUS_OK;
+  reedkiln_assert(checksums[1] == checksums[0]);
+  reedkiln_assert(checksums[2] == checksums[0]);
+  return Reedkiln_OK;
 }
 
 
 
 
 int main(int argc, char **argv) {
-  return munit_plus_suite_main(&suite_zutil, nullptr, argc, argv);
+  return reedkiln_main(tests_zutil, argc, argv, nullptr);
 }

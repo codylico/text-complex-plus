@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <string>
 
-struct MunitPlusArgument_;
+struct reedkiln_entry;
 namespace mmaptwo {
   class mmaptwo_i;
 };
@@ -18,14 +18,8 @@ namespace text_complex {
   };
 };
 
-template <typename A>
-struct munit_plus_formatter;
 
 
-template <>
-struct munit_plus_formatter<text_complex::access::api_error> {
-  static std::string format(text_complex::access::api_error const& ae);
-};
 
 enum tcmplxAtest_testfont {
   /**
@@ -49,6 +43,10 @@ enum tcmplxAtest_testfont {
 
 struct tcmplxAtest_arg {
   std::string font_path;
+  std::string prefixes;
+  std::string frequencies;
+  std::string ndirect;
+  std::string npostfix;
 };
 
 class tcmplxAtest_fixlist_lex {
@@ -105,33 +103,36 @@ mmaptwo::mmaptwo_i* tcmplxAtest_gen_maptwo
     (int n, std::size_t maxsize, unsigned int seed);
 
 /**
- * @brief Like `munit_plus_rand_int_range`, but protects against
- *   empty intervals.
+ * @brief Produce a pseudo-random integer.
  * @param a min
  * @param b max
  * @return a number
  */
 int testfont_rand_int_range(int a, int b);
 /**
- * @brief Like `munit_plus_rand_int_range`, but protects against
- *   empty intervals.
+ * @brief Produce a pseudo-random integer.
  * @param a min
  * @param b max
  * @return a number
  */
 std::size_t testfont_rand_size_range(std::size_t a, std::size_t b);
 /**
- * @brief Like `munit_plus_rand_int_range`, but protects against
- *   empty intervals.
+ * @brief Produce a pseudo-random integer.
  * @param a min
  * @param b max
  * @return a number
  */
 unsigned int testfont_rand_uint_range(unsigned int a, unsigned int b);
+
 /**
- * @brief Get an argument list for munit-plus.
- * @return the argument list
+ * @brief Run the tests, grabbing some command-line arguments.
+ * @param lines unit tests
+ * @param data argument store
+ * @param argc length of argument vector from `main`
+ * @param[in,out] argv argument vector
+ * @return whether the unit tests succeeded
  */
-struct MunitPlusArgument_ const* tcmplxAtest_get_args(void);
+int testfont_do_main(reedkiln_entry const* lines,
+  tcmplxAtest_arg* data, int argc, char** argv);
 
 #endif /*hg_TCMPLXAP_TESTFONT_Hpp_*/

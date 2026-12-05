@@ -1147,12 +1147,13 @@ namespace text_complex {
             state.count += 1;
           }
           if (state.count >= state.bit_length) {
-            if (!(state.backward>>(state.count-8)))
+            if (state.backward > 0 && !(state.backward>>(state.count-8)))
               ae = api_error::Sanitize;
             state.backward += 1;
             state.metablock_pos = 0;
             state.count = 0;
             state.state = BrCvt_MetaText;
+            state.bit_length = 0;
           }
           break;
         case BrCvt_MetaText:
