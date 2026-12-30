@@ -6,7 +6,7 @@
 #define hg_TextComplexAccessP_BrMeta_Txx_
 
 #if !(defined hg_TextComplexAccessP_BrMeta_H_)
-#  error "Do not include directly; use \"brmeta.h\" instead."
+#  error "Use brmeta.hpp instead."
 #endif //hg_TextComplexAccessP_BrMeta_H_
 
 namespace text_complex {

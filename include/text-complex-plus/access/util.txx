@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_Util_Txx_
 #define hg_TextComplexAccessP_Util_Txx_
 
-#include "util.hpp"
+#ifndef hg_TextComplexAccessP_Util_H_
+#  error "Use util.hpp instead."
+#endif //hg_TextComplexAccessP_Util_H_
 
 namespace text_complex {
   namespace access {

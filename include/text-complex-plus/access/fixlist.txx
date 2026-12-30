@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_FixList_Txx_
 #define hg_TextComplexAccessP_FixList_Txx_
 
-#include "fixlist.hpp"
+#ifndef hg_TextComplexAccessP_FixList_H_
+#  error "Use fixlist.hpp instead."
+#endif //hg_TextComplexAccessP_FixList_H_
 #include "api.hpp"
 
 namespace text_complex {

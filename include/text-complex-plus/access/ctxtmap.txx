@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_CtxtMap_Txx_
 #define hg_TextComplexAccessP_CtxtMap_Txx_
 
-#include "ctxtmap.hpp"
+#ifndef hg_TextComplexAccessP_CtxtMap_H_
+#  error "Use ctxtmap.hpp instead."
+#endif //hg_TextComplexAccessP_CtxtMap_H_
 
 namespace text_complex {
   namespace access {

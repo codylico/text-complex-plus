@@ -5,7 +5,9 @@
 #ifndef hg_TextComplexAccessP_HashChain_Txx_
 #define hg_TextComplexAccessP_HashChain_Txx_
 
-#include "hashchain.hpp"
+#ifndef hg_TextComplexAccessP_HashChain_H_
+#  error "Use hashchain.hpp instead."
+#endif //hg_TextComplexAccessP_HashChain_H_
 #include "api.hpp"
 
 namespace text_complex {

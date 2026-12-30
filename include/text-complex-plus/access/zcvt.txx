@@ -5,7 +5,9 @@
 #ifndef hg_TextComplexAccessP_ZCvt_Txx_
 #define hg_TextComplexAccessP_ZCvt_Txx_
 
-#include "zcvt.hpp"
+#ifndef hg_TextComplexAccessP_ZCvt_H_
+#  error "Use zcvt.hpp instead."
+#endif //hg_TextComplexAccessP_ZCvt_H_
 #include "api.hpp"
 
 namespace text_complex {

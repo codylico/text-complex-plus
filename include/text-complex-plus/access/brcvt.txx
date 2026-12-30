@@ -6,7 +6,7 @@
 #define hg_TextComplexAccessP_BrCvt_Txx_
 
 #if !(defined hg_TextComplexAccessP_BrCvt_H_)
-#  error "Do not include directly; use \"brcvt.h\" instead."
+#  error "Use brcvt.hpp instead."
 #endif //hg_TextComplexAccessP_BrCvt_H_
 
 namespace text_complex {

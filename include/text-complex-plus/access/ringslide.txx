@@ -5,7 +5,9 @@
 #ifndef hg_TextComplexAccessP_RingSlide_Txx_
 #define hg_TextComplexAccessP_RingSlide_Txx_
 
-#include "ringslide.hpp"
+#ifndef hg_TextComplexAccessP_RingSlide_H_
+#  error "Use ringslide.hpp instead."
+#endif //hg_TextComplexAccessP_RingSlide_H_
 #include "api.hpp"
 
 namespace text_complex {

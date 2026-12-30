@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_InsCopy_Txx_
 #define hg_TextComplexAccessP_InsCopy_Txx_
 
-#include "inscopy.hpp"
+#ifndef hg_TextComplexAccessP_InsCopy_H_
+#  error "Use inscopy.hpp instead."
+#endif //hg_TextComplexAccessP_InsCopy_H_
 
 namespace text_complex {
   namespace access {

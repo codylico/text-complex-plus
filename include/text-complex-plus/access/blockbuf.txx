@@ -5,7 +5,9 @@
 #ifndef hg_TextComplexAccessP_BlockBuf_Txx_
 #define hg_TextComplexAccessP_BlockBuf_Txx_
 
-#include "blockbuf.hpp"
+#ifndef hg_TextComplexAccessP_BlockBuf_H_
+#  error "Use blockbuf.hpp instead."
+#endif //hg_TextComplexAccessP_BlockBuf_H_
 #include "api.hpp"
 
 namespace text_complex {

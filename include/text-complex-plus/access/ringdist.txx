@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_RingDist_Txx_
 #define hg_TextComplexAccessP_RingDist_Txx_
 
-#include "ringdist.hpp"
+#ifndef hg_TextComplexAccessP_RingDist_H_
+#  error "Use ringdist.hpp instead."
+#endif //hg_TextComplexAccessP_RingDist_H_
 #include "api.hpp"
 
 namespace text_complex {

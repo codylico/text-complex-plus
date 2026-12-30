@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_Seq_Txx_
 #define hg_TextComplexAccessP_Seq_Txx_
 
-#include "seq.hpp"
+#ifndef hg_TextComplexAccessP_Seq_H_
+#  error "Use seq.hpp instead."
+#endif //hg_TextComplexAccessP_Seq_H_
 
 #if  (!(defined TextComplexAccessP_NO_IOSTREAM)) \
   && (!(defined TextComplexAccessP_NO_LOCALE))

@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_api_Txx_
 #define hg_TextComplexAccessP_api_Txx_
 
-#include "api.hpp"
+#ifndef hg_TextComplexAccessP_api_H_
+#  error "Use api.hpp instead."
+#endif //hg_TextComplexAccessP_api_H_
 
 #if  1 || (!(defined TextComplexAccessP_NO_EXCEPT))
 namespace text_complex {

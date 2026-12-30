@@ -2,6 +2,23 @@ cmake_minimum_required(VERSION 3.12)
 option(TCMPLX_ACCESS_P_BUILD_TESTS "build some tests" ON)
 
 if (TCMPLX_ACCESS_P_BUILD_TESTS)
+
+# Check that public headers compile and implementation files reject direct
+# includes, using a separate CMake project so failures are expected tests.
+set(txx_generator_args -G "${CMAKE_GENERATOR}")
+if (CMAKE_GENERATOR_PLATFORM)
+  list(APPEND txx_generator_args -A "${CMAKE_GENERATOR_PLATFORM}")
+endif ()
+if (CMAKE_GENERATOR_TOOLSET)
+  list(APPEND txx_generator_args -T "${CMAKE_GENERATOR_TOOLSET}")
+endif ()
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/txx_includes")
+add_test(NAME tcmplx_accessP::test_txx_includes
+  COMMAND "${CMAKE_COMMAND}" ${txx_generator_args}
+    "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/txx_includes"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/txx_includes")
+
 add_subdirectory(reedkiln)
 add_library(tcmplx_accessP_testfont STATIC
   testfont.cpp testfont.hpp)

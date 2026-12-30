@@ -6,7 +6,9 @@
 #ifndef hg_TextComplexAccessP_BDict_Txx_
 #define hg_TextComplexAccessP_BDict_Txx_
 
-#include "bdict.hpp"
+#ifndef hg_TextComplexAccessP_BDict_H_
+#  error "Use bdict.hpp instead."
+#endif //hg_TextComplexAccessP_BDict_H_
 #include "api.hpp"
 
 namespace text_complex {
